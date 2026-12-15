@@ -109,6 +109,18 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** 뒤에서 찾고, 다 찾으면 화면에 넘겨줘요 (화면이 멈추지 않게) */
+        @JavascriptInterface
+        public void listSkpAsync() {
+            new Thread(() -> {
+                String json = listSkp();
+                String q = JSONObject.quote(json);
+                runOnUiThread(() -> {
+                    if (web != null) web.evaluateJavascript("window.onSkpList&&window.onSkpList(" + q + ")", null);
+                });
+            }).start();
+        }
+
         /** 휴대폰에 있는 .skp 목록 (최근 것 먼저) */
         @JavascriptInterface
         public String listSkp() {
