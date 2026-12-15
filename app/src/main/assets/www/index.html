@@ -90,6 +90,17 @@ body.marking #quickCam{display:none}
 .fi.pinned .pin{color:#f6a400}
 .fi .pin{position:absolute;right:10px;top:10px;font-size:16px;color:#cfcdd6}
 .fgrp.pingrp b{color:#b07400}
+
+#helpScr{position:absolute;inset:0;z-index:31;background:var(--canvas);display:flex;flex-direction:column}
+#helpScr .hh{flex:none;height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 18px;border-bottom:1px solid var(--line)}
+#helpScr .hh b{font-size:18px;font-weight:700}
+#helpScr .hh button{width:40px;height:40px;border:0;border-radius:50%;background:#ebeaf0;font-size:17px;color:#3a3940}
+#helpScr .hb{flex:1;overflow-y:auto;padding:4px 18px 24px;-webkit-overflow-scrolling:touch}
+#helpScr section{padding:16px 0;border-bottom:1px solid var(--line)}
+#helpScr h4{margin:0 0 8px;font-size:16px;font-weight:700;color:#1f1e24;display:flex;align-items:center;gap:8px}
+#helpScr h4 .n{width:24px;height:24px;border-radius:50%;background:#2F2E33;color:#fff;font-size:13px;display:grid;place-items:center;flex:none}
+#helpScr p{margin:5px 0;font-size:14.5px;line-height:1.65;color:#3a3940}
+#helpScr .gbtn{margin:18px 0 6px;width:100%;height:50px;border:0;border-radius:14px;background:#2F2E33;color:#fff;font:inherit;font-size:16px;font-weight:700}
 </style></head><body>
 <title>SKP Viewer by 박소장</title>
 <style>@font-face{font-family:"Pretendard Variable";font-weight:45 920;font-style:normal;font-display:swap;src:url(fonts/PretendardVariable.woff2) format("woff2-variations")}
@@ -2242,7 +2253,7 @@ function openPicker(){ const r=$('#rOpen'); if(r) r.click(); }
 { const _os=openSkp; openSkp=function(){ hideStart(); return _os.apply(this,arguments); }; }
 { const _of=openFiles; openFiles=function(){ hideStart(); return _of.apply(this,arguments); }; }
 // 더보기에 "사용법 다시 보기"
-(function(){ const sec=$('#dRecent'); if(!sec) return; const b=document.createElement('button'); b.type='button'; b.className='dr'; b.id='howto'; b.innerHTML='<span class="lb">사용법 다시 보기</span>'; b.onclick=()=>{ openDrawer(null); showGuide(true); }; sec.parentNode.insertBefore(b,sec.nextSibling); })();
+(function(){ const sec=$('#dRecent'); if(!sec) return; const b=document.createElement('button'); b.type='button'; b.className='dr'; b.id='howto'; b.innerHTML='<svg class="ic" viewBox="0 0 44 44"><circle cx="22" cy="22" r="17"/><path d="M17 17a5 5 0 1 1 7 4.5c-1.5.8-2 1.5-2 3"/><circle cx="22" cy="31" r="1.4" fill="currentColor" stroke="none"/></svg><span class="lb">도움말 (사용법)</span></button>'; b.onclick=()=>{ openDrawer(null); showHelp(); }; sec.parentNode.insertBefore(b,sec.nextSibling); })();
 
 // 첫 실행이면 안내, 아니면 빈 화면일 때 큰 열기 버튼
 setTimeout(()=>{
@@ -2252,6 +2263,17 @@ setTimeout(()=>{
   if(!guided) showGuide(false);
   else if(!recentList().length) showStart();
 }, 200);
+
+
+// 도움말 (전체 사용법)
+(function(){
+  const h=document.createElement('div'); h.id='helpScr'; h.hidden=true;
+  h.innerHTML='<div class="hh"><b>도움말</b><button type="button" id="helpClose" aria-label="닫기">✕</button></div><div class="hb"><section><h4><span class="n">1</span>파일 열기</h4><p>왼쪽 메뉴에서 "열기"를 누른 후 skp 파일을 선택합니다.</p><p>카톡이나 드라이브에서 받은 파일은 먼저 휴대폰에 저장한 후 목록에서 선택합니다.</p><p>자주 여는 현장은 목록에서 길게 눌러 맨 위에 고정할 수 있습니다.</p></section><section><h4><span class="n">2</span>화면 조작</h4><p>한 손가락으로 화면을 돌립니다.</p><p>두 손가락을 벌리면 확대, 끌면 이동합니다.</p><p>왼쪽 위 화살표로 메뉴를 펼치거나 접습니다.</p></section><section><h4><span class="n">3</span>장면</h4><p>"장면"에서 저장된 시점을 누르면 그 화면으로 이동합니다.</p><p>재생을 누르면 장면이 차례로 넘어갑니다. 화면을 누르면 멈춥니다.</p><p>각 장면에 확인 표시와 메모를 남길 수 있습니다.</p></section><section><h4><span class="n">4</span>줄자와 면적</h4><p>"툴 → 줄자"에서 두 점을 탭하면 거리가 밀리미터로 나옵니다. 끝점과 중간점에 자동으로 붙습니다.</p><p>"툴 → 면적"에서 면을 탭하면 넓이가 제곱미터와 평으로 나옵니다.</p><p>"측정 기록 → 공유"로 잰 값을 카톡이나 구글시트로 보냅니다.</p></section><section><h4><span class="n">5</span>단면</h4><p>"툴 → 단면 이동"으로 자르는 위치를 옮깁니다.</p><p>단면이 켜지면 오른쪽 위에 표시됩니다. 눌러서 끌 수 있습니다.</p></section><section><h4><span class="n">6</span>카메라</h4><p>"카메라"에서 원근 투영과 평행 투영(도면처럼)을 바꿉니다.</p><p>평면, 앞, 옆 같은 표준 보기로 한 번에 이동합니다.</p></section><section><h4><span class="n">7</span>캡처와 사진</h4><p>"캡처"를 누르고 손가락으로 화면에 표시합니다. 색은 펜 3개나 팔레트에서 고릅니다.</p><p>"복사"는 클립보드로, "공유"는 카톡 등으로 보냅니다.</p><p>오른쪽 아래 카메라 버튼은 표시 없이 지금 화면을 바로 공유합니다.</p></section><section><h4><span class="n">8</span>더보기 기능</h4><p>보기 설정에서 단면 컷, 치수, 모서리선, 엑스레이를 켜고 끕니다.</p><p>스타일에서 선만 보기나 흑백으로 바꿉니다.</p><p>태그에서 레이어를 켜고 끕니다.</p><p>앱 잠금으로 비밀번호를 설정합니다.</p></section><section><h4><span class="n">9</span>걷기와 벽 막기</h4><p>"탐색 → 걷기"로 눈높이에서 집 안을 걸어 봅니다.</p><p>"벽 막기"를 켜면 화면이 벽을 통과하지 않습니다.</p></section><button type="button" class="gbtn" id="helpGuide">처음 안내 다시 보기 (30초)</button></div>';
+  stage.appendChild(h);
+  $('#helpClose').onclick=()=>{ h.hidden=true; };
+  $('#helpGuide').onclick=()=>{ h.hidden=true; showGuide(true); };
+  window.showHelp=()=>{ h.querySelector('.hb').scrollTop=0; h.hidden=false; };
+})();
 
 // Files handed to the app from another app (카톡, 내 파일 › 다른 앱으로 열기)
 async function openIncoming(){
