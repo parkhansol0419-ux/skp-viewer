@@ -632,6 +632,12 @@ function setModel(obj,name,fmtLabel,opts={}){
     if(!geos.has(o.geometry)){ geos.add(o.geometry); const g=o.geometry; tris+=(g.index?g.index.count:(g.attributes.position?g.attributes.position.count:0))/3; }
     if(Array.isArray(o.material)) o.material=o.material.map(suMat); else o.material=suMat(o.material);
     (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{ if(!m.userData.base){ if(!opts.skp) m.side=THREE.DoubleSide; m.userData.base={t:m.transparent,o:m.opacity,d:m.depthWrite}; } });
+    // SketchUp images (a photo of a fridge, a logo) are usually laid right on a face. SketchUp always draws
+    // the image on top, so pull them toward the camera; otherwise tablets show a checkerboard of both.
+    if(/^(Image|이미지)/i.test(o.name||'')||/^(Image|이미지)/i.test((o.parent&&o.parent.name)||'')){
+      const lift=m=>{ const c=m.clone(); c.userData=m.userData; c.polygonOffset=true; c.polygonOffsetFactor=-2; c.polygonOffsetUnits=-8; return c; };
+      o.material=Array.isArray(o.material)?o.material.map(lift):lift(o.material); o.renderOrder=1;
+    }
   });
   S.bbox.setFromObject(obj);
   // units
