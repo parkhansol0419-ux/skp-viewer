@@ -193,12 +193,12 @@ public class MainActivity extends Activity {
         public void shareImage(String b64, String name) {
             Uri u = saveToGallery(b64, name);
             runOnUiThread(() -> {
-                if (u == null) { Toast.makeText(MainActivity.this, "사진을 만들지 못했습니다", Toast.LENGTH_LONG).show(); return; }
+                if (u == null) { Toast.makeText(MainActivity.this, "사진을 만들 수 없습니다.", Toast.LENGTH_LONG).show(); return; }
                 Intent i = new Intent(Intent.ACTION_SEND);
                 i.setType("image/jpeg");
                 i.putExtra(Intent.EXTRA_STREAM, u);
                 i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                startActivity(Intent.createChooser(i, "보낼 곳 고르기"));
+                startActivity(Intent.createChooser(i, "공유"));
             });
         }
 
@@ -210,7 +210,7 @@ public class MainActivity extends Activity {
                 i.setType("text/plain");
                 i.putExtra(Intent.EXTRA_SUBJECT, title);
                 i.putExtra(Intent.EXTRA_TEXT, text);
-                startActivity(Intent.createChooser(i, "보낼 곳 고르기"));
+                startActivity(Intent.createChooser(i, "공유"));
             });
         }
 
@@ -292,8 +292,8 @@ public class MainActivity extends Activity {
     private void askUpdate(int ver, String apk) {
         if (isFinishing()) return;
         new AlertDialog.Builder(this)
-            .setTitle("새 버전이 있습니다")
-            .setMessage("SKP Viewer 1." + ver + " 이 나왔습니다. 지금 업데이트하시겠습니까?\n저장한 장면과 최근 파일은 그대로 남습니다.")
+            .setTitle("업데이트 사용 가능")
+            .setMessage("SKP Viewer 1." + ver + " 버전을 설치할 수 있습니다. 지금 업데이트할까요?\n저장한 장면과 최근 파일은 그대로 유지됩니다.")
             .setPositiveButton("업데이트", (d, w) -> downloadUpdate(ver, apk))
             .setNegativeButton("나중에", (d, w) -> getSharedPreferences("update", MODE_PRIVATE).edit()
                 .putInt("skipped", ver).putLong("skippedAt", System.currentTimeMillis()).apply())
@@ -302,7 +302,7 @@ public class MainActivity extends Activity {
 
     private void downloadUpdate(int ver, String apk) {
         if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
-            Toast.makeText(this, "처음 한 번만: 'SKP Viewer 허용'을 켠 뒤 뒤로 오면 업데이트가 이어집니다", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "'이 출처 허용'을 켠 후 뒤로 가기를 누르면 업데이트가 계속됩니다.", Toast.LENGTH_LONG).show();
             pendingVer = ver;
             pendingApk = apk;
             startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
@@ -312,7 +312,7 @@ public class MainActivity extends Activity {
             DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
             DownloadManager.Request r = new DownloadManager.Request(Uri.parse(apk));
             r.setTitle("SKP Viewer 1." + ver);
-            r.setDescription("업데이트 받는 중");
+            r.setDescription("업데이트 다운로드 중");
             r.setMimeType("application/vnd.android.package-archive");
             r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE);
             r.setDestinationInExternalFilesDir(this, null, "SKP-Viewer-1." + ver + ".apk");
@@ -324,14 +324,14 @@ public class MainActivity extends Activity {
                         if (id != updateDownloadId) return;
                         Uri file = dm.getUriForDownloadedFile(id);
                         if (file == null) {
-                            Toast.makeText(MainActivity.this, "업데이트를 받지 못했습니다. 인터넷을 확인해 주세요", Toast.LENGTH_LONG).show();
+                            Toast.makeText(MainActivity.this, "업데이트를 다운로드할 수 없습니다. 인터넷 연결을 확인하세요.", Toast.LENGTH_LONG).show();
                             return;
                         }
                         Intent install = new Intent(Intent.ACTION_VIEW);
                         install.setDataAndType(file, "application/vnd.android.package-archive");
                         install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
                         try { startActivity(install); } catch (Exception e) {
-                            Toast.makeText(MainActivity.this, "알림창에서 받은 파일을 눌러 설치해 주세요", Toast.LENGTH_LONG).show();
+                            Toast.makeText(MainActivity.this, "알림창에서 다운로드한 파일을 눌러 설치하세요.", Toast.LENGTH_LONG).show();
                         }
                     }
                 };
@@ -340,7 +340,7 @@ public class MainActivity extends Activity {
                 else registerReceiver(doneReceiver, f);
             }
             updateDownloadId = dm.enqueue(r);
-            Toast.makeText(this, "업데이트를 받고 있습니다. 다 받으면 설치 화면이 뜹니다", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "업데이트를 다운로드하는 중입니다. 완료되면 설치 화면이 표시됩니다.", Toast.LENGTH_LONG).show();
         } catch (Exception e) {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(apk)));  // 안 되면 브라우저로 받기
         }
@@ -410,7 +410,7 @@ public class MainActivity extends Activity {
                 root.removeView(web);
                 web.destroy();
                 web = null;
-                Toast.makeText(MainActivity.this, "메모리가 모자라 화면을 다시 열었습니다", Toast.LENGTH_LONG).show();
+                Toast.makeText(MainActivity.this, "메모리가 부족해 화면을 다시 열었습니다.", Toast.LENGTH_LONG).show();
                 makeWebView();
                 return true;
             }
@@ -425,7 +425,7 @@ public class MainActivity extends Activity {
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.setType("*/*");
                 try {
-                    startActivityForResult(Intent.createChooser(i, "도면 파일 고르기"), PICK);
+                    startActivityForResult(Intent.createChooser(i, "도면 파일 선택"), PICK);
                 } catch (ActivityNotFoundException e) {
                     pickCallback = null;
                     return false;
@@ -605,7 +605,7 @@ public class MainActivity extends Activity {
                 if (now - lastBack < 2000) finish();
                 else {
                     lastBack = now;
-                    Toast.makeText(this, "한 번 더 누르면 종료됩니다", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "한 번 더 누르면 종료됩니다.", Toast.LENGTH_SHORT).show();
                 }
             });
             return;
