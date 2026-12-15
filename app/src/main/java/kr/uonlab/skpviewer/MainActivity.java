@@ -165,6 +165,29 @@ public class MainActivity extends Activity {
             return saveToGallery(b64, name) != null;
         }
 
+        /** 캡처 사진을 클립보드에 넣기 (갤러리에는 안 남아요) */
+        @JavascriptInterface
+        public boolean copyImage(String b64, String name) {
+            try {
+                File d = ShotProvider.dir(MainActivity.this);
+                File[] old = d.listFiles();
+                if (old != null) for (File o : old) o.delete();   // 지난 캡처는 지워요
+                File f = new File(d, name.replaceAll("[^\\w.\\-가-힣]", "_"));
+                try (java.io.FileOutputStream os = new java.io.FileOutputStream(f)) {
+                    os.write(android.util.Base64.decode(b64, android.util.Base64.DEFAULT));
+                }
+                Uri u = Uri.parse("content://" + ShotProvider.AUTH + "/" + Uri.encode(f.getName()));
+                final android.content.ClipData clip = android.content.ClipData.newUri(getContentResolver(), "SKP Viewer 캡처", u);
+                runOnUiThread(() -> {
+                    android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    cm.setPrimaryClip(clip);
+                });
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
         /** 캡처 사진을 저장하고 카톡 등으로 보내기 */
         @JavascriptInterface
         public void shareImage(String b64, String name) {

@@ -2,7 +2,8 @@
 #areaLabels{position:absolute;inset:0;pointer-events:none;z-index:3}
 .alb{position:absolute;transform:translate(-50%,-50%);background:#1d6fe0;color:#fff;font-size:13px;font-weight:700;padding:4px 9px;border-radius:8px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .alb small{font-weight:500;opacity:.85;margin-left:4px}
-#markLayer{position:absolute;inset:0;width:100%;height:100%;z-index:8;touch-action:none;cursor:crosshair}
+#markLayer{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+body.marking #c{cursor:crosshair}
 #cutChip{position:absolute;top:10px;right:12px;z-index:7;border:0;border-radius:20px;padding:8px 14px;font:inherit;font-size:13.5px;font-weight:600;box-shadow:0 1px 6px rgba(0,0,0,.18);background:#2F2E33;color:#fff}
 #cutChip.off{background:rgba(242,241,245,.95);color:#3a3940}
 #markBar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:9;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.97);border-radius:16px;padding:8px 10px;box-shadow:0 2px 12px rgba(0,0,0,.22);max-width:calc(100% - 20px);overflow-x:auto}
@@ -377,7 +378,7 @@ body.railOff #railShow{display:grid}
     </nav>
 
     <div id="stage">
-      <button type="button" id="railShow" aria-label="메뉴 펼치기" title="메뉴 펼치기"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/><path d="M4 4v16"/></svg></button><canvas id="c"></canvas><div id="areaLabels"></div><canvas id="markLayer" hidden></canvas><button type="button" id="cutChip" hidden></button><div id="shotView" hidden><div class="sv"><p id="svMsg"></p><img id="svImg" alt="캡처한 화면"><textarea id="svText" readonly hidden></textarea><button type="button" id="svClose">닫기</button></div></div><div id="markBar" hidden role="toolbar" aria-label="표시하기"><button type="button" class="mc on" data-c="#e5322d" style="--c:#e5322d" aria-label="빨강"></button><button type="button" class="mc" data-c="#1d6fe0" style="--c:#1d6fe0" aria-label="파랑"></button><button type="button" class="mc" data-c="#1f1e24" style="--c:#1f1e24" aria-label="검정"></button><span class="msep"></span><button type="button" id="mkUndo">되돌리기</button><button type="button" id="mkClear">지우기</button><span class="msep"></span><button type="button" id="mkSave">저장</button><button type="button" id="mkShare" class="pri">보내기</button><button type="button" id="mkClose">닫기</button></div>
+      <button type="button" id="railShow" aria-label="메뉴 펼치기" title="메뉴 펼치기"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/><path d="M4 4v16"/></svg></button><canvas id="c"></canvas><div id="areaLabels"></div><canvas id="markLayer" hidden></canvas><button type="button" id="cutChip" hidden></button><div id="shotView" hidden><div class="sv"><p id="svMsg"></p><img id="svImg" alt="캡처한 화면"><textarea id="svText" readonly hidden></textarea><button type="button" id="svClose">닫기</button></div></div><div id="markBar" hidden role="toolbar" aria-label="표시하기"><button type="button" class="mc on" data-c="#e5322d" style="--c:#e5322d" aria-label="빨강"></button><button type="button" class="mc" data-c="#1d6fe0" style="--c:#1d6fe0" aria-label="파랑"></button><button type="button" class="mc" data-c="#1f1e24" style="--c:#1f1e24" aria-label="검정"></button><span class="msep"></span><button type="button" id="mkUndo">되돌리기</button><button type="button" id="mkClear">지우기</button><span class="msep"></span><button type="button" id="mkSave">복사</button><button type="button" id="mkShare" class="pri">보내기</button><button type="button" id="mkClose">닫기</button></div>
       <svg id="ov" aria-hidden="true"></svg>
       <div id="labels"></div>
       <div id="drawer" hidden role="dialog" aria-labelledby="dTitle"><div class="dh" id="dTitle"></div><div class="db"><section class="ds" data-d="files" data-t="skp 파일 열기"><input type="search" id="fSearch" placeholder="이름으로 찾기" autocomplete="off"><div id="fList"></div><button type="button" class="dr" id="fOther"><span class="lb">다른 곳에서 고르기 (드라이브 등)</span></button></section><section class="ds" data-d="home" data-t="홈"><div class="dfile"><b id="dFileName"></b><span id="dFileMeta" class="num"></span></div><a class="dr" id="dConv" href="convert.html" hidden style="text-decoration:none"><span class="lb">버전 변환 (2017로 낮추기)</span></a><div class="dsub">최근 연 모델</div><div id="dRecent"></div></section><section class="ds" data-d="tools" data-t="툴"><button type="button" class="dr" id="tTape" role="menuitemradio" aria-checked="false"><svg class="ic" viewBox="0 0 44 44"><circle cx="25" cy="20" r="13"/><circle cx="25" cy="20" r="8"/><path d="M12 20v14H6M6 36h12"/></svg><span class="lb">줄자</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="tArea" role="menuitemradio" aria-checked="false"><svg class="ic" viewBox="0 0 44 44"><path d="M8 34V12l14-5 14 5v22z" stroke-dasharray="3 3"/><path d="M15 27l7-12 7 12z"/></svg><span class="lb">면적 (면을 탭)</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="tSect" role="menuitemradio" aria-checked="false"><svg class="ic" viewBox="0 0 44 44"><path d="M22 5v34M5 22h34M17 10l5-5 5 5M17 34l5 5 5-5M10 17l-5 5 5 5M34 17l5 5-5 5"/></svg><span class="lb">단면 이동</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="tSel" role="menuitemradio" aria-checked="false"><svg class="ic" viewBox="0 0 44 44"><path d="M9 6l25 13-11 3 9 13-4 3-9-13-7 8z"/></svg><span class="lb">선택</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><div class="dsub dsubrow">측정 기록<button type="button" id="mExport">보내기</button></div><div id="dMeasures"></div><div class="dsub">단위 기본 설정</div><button type="button" class="dr" id="uFmt"><span class="lb">형식</span><span class=val>십진수</span></button><button type="button" class="dr" id="uUnit"><span class="lb">단위</span><span class=val>밀리미터</span></button><button type="button" class="dr" id="uDec"><span class="lb">소수점 이하 자릿수</span><span class=val>0mm</span></button></section><section class="ds" data-d="scenes" data-t="장면"><div class="dsub" style="margin-top:14px">애니메이션</div><button type="button" class="dr sw" id="scLoop" role="menuitemcheckbox" aria-checked="true"><span class="lb">반복</span><span class="bx"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></span></button><div class="dplay"><button type="button" id="scPrev" aria-label="이전 장면"><svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30"/><path d="M24 22v20M42 22L28 32l14 10z"/></svg></button><button type="button" id="scPlay" aria-label="재생"><svg width="98" height="98" viewBox="0 0 98 98"><circle cx="49" cy="49" r="46" stroke-width="2.4"/><path id="scPlayIc" d="M38 30v38l30-19z" stroke-width="2.4"/></svg></button><button type="button" id="scNext" aria-label="다음 장면"><svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30"/><path d="M40 22v20M22 22l14 10-14 10z"/></svg></button></div><div id="dScenes"></div><div class="dsub">내 장면 (메모)</div><div id="dMyViews"></div></section><section class="ds" data-d="tags" data-t="태그"><div id="dTags"></div></section><section class="ds" data-d="camera" data-t="카메라"><div class="dsub" style="margin-top:14px">투영</div><button type="button" class="dr" id="cPersp" role="menuitemradio" aria-checked="false"><span class="lb">원근 투영</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="cOrtho" role="menuitemradio" aria-checked="false"><span class="lb">평행 투영 (도면처럼)</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><div class="dsub">표준 보기</div><button type="button" class="dr" id="vTop" role="menuitemradio" aria-checked="false"><span class="lb">평면 (맨 위, 탑뷰)</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="vBottom" role="menuitemradio" aria-checked="false"><span class="lb">맨 아래</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="vFront" role="menuitemradio" aria-checked="false"><span class="lb">앞</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="vBack" role="menuitemradio" aria-checked="false"><span class="lb">뒤</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="vLeft" role="menuitemradio" aria-checked="false"><span class="lb">왼쪽</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="vRight" role="menuitemradio" aria-checked="false"><span class="lb">오른쪽</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="vIso" role="menuitemradio" aria-checked="false"><span class="lb">이소메트릭</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><div class="dsub">평면 방향</div><button type="button" class="dr" id="pH" role="menuitemradio" aria-checked="true"><span class="lb">가로로 길게</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="pV" role="menuitemradio" aria-checked="false"><span class="lb">세로로 길게</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><div class="dsub">시야 각도 (원근 투영일 때)</div><div class="fov"><span class="bub num" id="fovBub">45°</span><input type="range" id="fovRange" min="10" max="120" value="45" aria-label="시야"></div></section><section class="ds" data-d="view" data-t="뷰"><button type="button" class="dr sw" id="wCut" role="menuitemcheckbox" aria-checked="true"><span class="lb">단면 컷</span><span class="bx"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></span></button><button type="button" class="dr sw" id="wAxes" role="menuitemcheckbox" aria-checked="true"><span class="lb">축</span><span class="bx"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></span></button><button type="button" class="dr sw" id="wDims" role="menuitemcheckbox" aria-checked="true"><span class="lb">치수</span><span class="bx"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></span></button><button type="button" class="dr sw" id="wEdges" role="menuitemcheckbox" aria-checked="true"><span class="lb">가장자리 (모서리선)</span><span class="bx"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></span></button><button type="button" class="dr sw" id="wXray" role="menuitemcheckbox" aria-checked="false"><span class="lb">엑스레이 (면 비침)</span><span class="bx"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></span></button></section><section class="ds" data-d="nav" data-t="탐색 도구 모음"><button type="button" class="dr" id="nOrbit" role="menuitemradio" aria-checked="false"><svg class="ic" viewBox="0 0 44 44"><path d="M22 8v28"/><path d="M15 15a6 6 0 1 0-1 10l3 3"/><path d="M29 15a6 6 0 1 1 1 10l-3 3"/></svg><span class="lb">궤도 (누른 곳 중심)</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="nLook" role="menuitemradio" aria-checked="false"><svg class="ic" viewBox="0 0 44 44"><path d="M4 22s7-10 18-10 18 10 18 10-7 10-18 10S4 22 4 22z"/><circle cx="22" cy="22" r="5"/></svg><span class="lb">둘러보기 (제자리 회전)</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="nPan" role="menuitemradio" aria-checked="false"><svg class="ic" viewBox="0 0 44 44"><path d="M14 24V11a2.5 2.5 0 0 1 5 0v10M19 21V8a2.5 2.5 0 0 1 5 0v13M24 21V9a2.5 2.5 0 0 1 5 0v13M29 22v-8a2.5 2.5 0 0 1 5 0v12c0 7-4 12-11 12-5 0-8-3-11-8l-4-7a2.4 2.4 0 0 1 4-2l2 3"/></svg><span class="lb">이동(상하/좌우)</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="nZoom" role="menuitemradio" aria-checked="false"><svg class="ic" viewBox="0 0 44 44"><circle cx="18" cy="18" r="11"/><path d="M26 26l12 12M18 12v12M12 18h12"/></svg><span class="lb">확대/축소</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="nFit" role="menuitemradio" aria-checked="false"><svg class="ic" viewBox="0 0 44 44"><circle cx="22" cy="21" r="8"/><path d="M28 27l8 8M6 14V6h8M30 6h8v8M6 30v8h8"/><path d="M6 6l6 6M38 6l-6 6M6 38l6-6"/></svg><span class="lb">범위 확대/축소</span></button><button type="button" class="dr sw" id="nCollide" role="menuitemcheckbox" aria-checked="true"><span class="lb">벽 통과 막기</span><span class="bx"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></span></button><p class="dnote">한 손가락: 고른 방식대로 회전. 두 손가락: 끌면 이동, 벌리면 확대.</p></section></div></div>
@@ -1785,20 +1786,57 @@ $('#mExport').onclick=()=>{
 
 // --- 캡처와 펜 표시 ---
 const mk=$('#markLayer'), mctx=mk.getContext('2d'); let strokes=[], cur=null, penColor='#e5322d';
+const marking=()=>document.body.classList.contains('marking');
+/* strokes are pinned to the model: each stroke lies on a plane facing the camera through the point first touched,
+   so zooming or moving with two fingers keeps the drawing on the same spot */
+const penRay=new THREE.Raycaster();
+function ndcOf(cx,cy){ const r=canvas.getBoundingClientRect(); return new THREE.Vector2((cx-r.left)/r.width*2-1,-((cy-r.top)/r.height)*2+1); }
+function startPlane(cx,cy){
+  penRay.setFromCamera(ndcOf(cx,cy),camera);
+  const h=penRay.intersectObjects(S.meshes,false).find(h=>isShown(h.object)&&!isClipped(h.point));
+  const p=h?h.point.clone():penRay.ray.at(Math.max(camera.position.distanceTo(controls.target),0.5),new THREE.Vector3());
+  return new THREE.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new THREE.Vector3()).negate(),p);
+}
+function worldOf(cx,cy,pl){ penRay.setFromCamera(ndcOf(cx,cy),camera); return penRay.ray.intersectPlane(pl,new THREE.Vector3()); }
+function drawStroke(c,st,k){ const w=stage.clientWidth,h=stage.clientHeight; const pts=st.pts.map(v=>proj(v,w,h)).filter(q=>q.ok); if(!pts.length) return;
+  c.strokeStyle=st.c; c.lineWidth=st.w*k; c.lineCap='round'; c.lineJoin='round'; c.beginPath(); c.moveTo(pts[0].x*k,pts[0].y*k); pts.forEach(q=>c.lineTo(q.x*k,q.y*k)); if(pts.length===1) c.lineTo(pts[0].x*k+0.1,pts[0].y*k); c.stroke(); }
 function sizeMark(){ const d=window.devicePixelRatio||1; mk.width=Math.round(stage.clientWidth*d); mk.height=Math.round(stage.clientHeight*d); redrawMark(); }
-function drawStroke(c,st,k){ if(st.pts.length<1) return; c.strokeStyle=st.c; c.lineWidth=st.w*k; c.lineCap='round'; c.lineJoin='round'; c.beginPath(); c.moveTo(st.pts[0][0]*k,st.pts[0][1]*k); st.pts.forEach(p=>c.lineTo(p[0]*k,p[1]*k)); if(st.pts.length===1) c.lineTo(st.pts[0][0]*k+0.1,st.pts[0][1]*k); c.stroke(); }
 function redrawMark(){ const d=window.devicePixelRatio||1; mctx.clearRect(0,0,mk.width,mk.height); strokes.forEach(st=>drawStroke(mctx,st,d)); if(cur) drawStroke(mctx,cur,d); }
-mk.addEventListener('pointerdown',e=>{ mk.setPointerCapture(e.pointerId); const r=mk.getBoundingClientRect(); cur={c:penColor,w:4,pts:[[e.clientX-r.left,e.clientY-r.top]]}; redrawMark(); });
-mk.addEventListener('pointermove',e=>{ if(!cur) return; const r=mk.getBoundingClientRect(); cur.pts.push([e.clientX-r.left,e.clientY-r.top]); redrawMark(); });
-const endStroke=()=>{ if(cur){ strokes.push(cur); cur=null; redrawMark(); } };
-mk.addEventListener('pointerup',endStroke); mk.addEventListener('pointercancel',endStroke);
+{ const _dov2=drawOverlay; drawOverlay=function(){ _dov2(); if(marking()) redrawMark(); }; }
+// one finger draws, two fingers move and zoom the view as usual
+const mkPtrs=new Map(); let mkNav=false, passing=false;
+function passDown(id,q){ passing=true; try{ canvas.dispatchEvent(new PointerEvent('pointerdown',{pointerId:id,clientX:q.x,clientY:q.y,pointerType:'touch',isPrimary:id===[...mkPtrs.keys()][0],bubbles:true,cancelable:true,button:0,buttons:1})); }catch(e){} passing=false; }
+canvas.addEventListener('pointerdown',e=>{
+  if(!marking()||passing) return;
+  mkPtrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(mkNav) return;                                   // already navigating: let it through
+  e.stopImmediatePropagation(); e.preventDefault();
+  if(mkPtrs.size===1){ const pl=startPlane(e.clientX,e.clientY); const v=worldOf(e.clientX,e.clientY,pl); cur=v?{c:penColor,w:4,pl,pts:[v]}:null; redrawMark(); }
+  else { cur=null; mkNav=true; mkPtrs.forEach((q,id)=>passDown(id,q)); redrawMark(); }
+},true);
+canvas.addEventListener('pointermove',e=>{
+  if(!marking()||passing) return;
+  if(mkPtrs.has(e.pointerId)) mkPtrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(mkNav) return;
+  e.stopImmediatePropagation();
+  if(cur){ const v=worldOf(e.clientX,e.clientY,cur.pl); if(v){ cur.pts.push(v); redrawMark(); } }
+},true);
+const mkUp=e=>{
+  if(!marking()||passing) return;
+  const nav=mkNav; mkPtrs.delete(e.pointerId);
+  if(!mkPtrs.size) mkNav=false;
+  if(nav) return;
+  e.stopImmediatePropagation();
+  if(cur){ strokes.push(cur); cur=null; redrawMark(); }
+};
+canvas.addEventListener('pointerup',mkUp,true); canvas.addEventListener('pointercancel',mkUp,true);
 function setMarking(on){
   document.body.classList.toggle('marking',on); mk.hidden=!on; $('#markBar').hidden=!on; $('#rMark').setAttribute('aria-pressed',on);
-  if(on){ openDrawer(null); strokes=[]; cur=null; sizeMark(); hint('손가락으로 표시하세요. 다 그리면 보내기를 누르세요'); }
-  else { strokes=[]; hint(null); }
+  if(on){ openDrawer(null); strokes=[]; cur=null; mkPtrs.clear(); mkNav=false; sizeMark(); hint('한 손가락으로 그리고, 두 손가락으로 확대와 이동을 해요'); }
+  else { strokes=[]; cur=null; hint(null); }
   syncCutChip();
 }
-$('#rMark').onclick=()=>setMarking(!document.body.classList.contains('marking'));
+$('#rMark').onclick=()=>setMarking(!marking());
 $('#mkClose').onclick=()=>setMarking(false);
 $('#mkUndo').onclick=()=>{ strokes.pop(); redrawMark(); };
 $('#mkClear').onclick=()=>{ strokes=[]; redrawMark(); };
@@ -1832,11 +1870,10 @@ async function outImage(share){
   try{
     const cv=await snapshot(), name=shotName();
     if(BR&&BR.saveImage){ const b64=cv.toDataURL('image/jpeg',0.9).split(',')[1];
-      if(share){ BR.shareImage(b64,name); } else { const ok=BR.saveImage(b64,name); toast(ok?'갤러리의 SKP Viewer 앨범에 저장했어요':'저장하지 못했어요',2600); } return; }
+      if(share){ BR.shareImage(b64,name); } else { const ok=BR.copyImage?BR.copyImage(b64,name):false; toast(ok?'복사했어요. 카톡 입력창을 길게 눌러 붙여넣으세요':'복사하지 못했어요',3000); } return; }
     const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.9)); const file=new File([blob],name,{type:'image/jpeg'});
     if(share&&navigator.canShare&&navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file],title:name}); return; }catch(e){ if(e&&e.name==='AbortError') return; } }
-    if(!share&&dlCap){ try{ await dlCap.save({filename:name,data:blob}); toast('사진으로 저장했어요',2400); return; }catch(e){} }
-    if(window.parent===window&&!share){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); toast('사진으로 저장했어요',2400); return; }
+    if(!share){ try{ const png=await new Promise(r=>cv.toBlob(r,'image/png')); await navigator.clipboard.write([new ClipboardItem({'image/png':png})]); toast('복사했어요. 카톡 입력창에 붙여넣으세요',3000); return; }catch(e){ console.warn('clipboard',e); } }
     showShot(URL.createObjectURL(blob));
   }catch(e){ console.error(e); toast('캡처하지 못했어요',2400); }
 }

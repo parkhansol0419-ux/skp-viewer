@@ -18,6 +18,12 @@
         android:requestLegacyExternalStorage="true"
         android:hardwareAccelerated="true"
         android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+        <provider
+            android:name=".ShotProvider"
+            android:authorities="kr.uonlab.skpviewer.shots"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
