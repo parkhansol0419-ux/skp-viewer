@@ -65,6 +65,31 @@ body.railOff #modePill{left:64px}
 #modePill button{border:0;border-radius:18px;background:#fff;color:#1f1e24;font:inherit;font-size:14px;font-weight:700;height:36px;padding:0 16px}
 #dClose{position:absolute;right:8px;top:4px;z-index:3;width:38px;height:38px;border:0;border-radius:50%;background:#ebeaf0;color:#3a3940;font-size:17px;font-weight:700;display:grid;place-items:center;padding:0}
 #dClose:active{background:#d9d8de}
+
+#ldBarWrap{width:100%;height:8px;border-radius:999px;background:var(--line);overflow:hidden;margin:4px 0 2px;display:none}
+#ldBar{height:100%;width:0;background:var(--accent);border-radius:999px;transition:width .25s}
+#startScr,#guide{position:absolute;inset:0;z-index:30;display:grid;place-items:center;padding:22px;background:var(--canvas)}
+#startScr .card,#guide .card{width:min(360px,100%);text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px}
+#startLogo{width:76px;height:76px;border-radius:20px;background:#2F2E33;display:grid;place-items:center}
+#startLogo svg{width:46px;height:46px}
+#startScr h2{font-size:21px;font-weight:700;margin:0}
+#startScr p{color:var(--muted);font-size:14px;margin:0;line-height:1.6}
+.bigbtn{width:100%;height:56px;border:0;border-radius:16px;background:#2F2E33;color:#fff;font:inherit;font-size:17px;font-weight:700}
+.linkbtn{border:0;background:transparent;color:var(--muted);font:inherit;font-size:14px;text-decoration:underline}
+#guide .pic{width:120px;height:120px;border-radius:20px;background:#f0eff4;display:grid;place-items:center}
+#guide .pic svg{width:72px;height:72px;stroke:#2F2E33;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#guide h3{font-size:20px;font-weight:700;margin:0}
+#guide .gtext{color:var(--muted);font-size:15px;line-height:1.6;margin:0;min-height:48px}
+#guide .dots{display:flex;gap:8px}
+#guide .dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+#guide .dots i.on{background:#2F2E33}
+#quickCam{position:absolute;right:14px;bottom:14px;z-index:6;width:54px;height:54px;border-radius:50%;border:0;background:#2F2E33;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.28);display:grid;place-items:center}
+#quickCam svg{width:28px;height:28px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+body.marking #quickCam{display:none}
+#recentList .item .th{width:52px;height:38px;border-radius:7px;object-fit:cover;background:#eceaf1;flex:none;margin-right:10px}
+.fi.pinned .pin{color:#f6a400}
+.fi .pin{position:absolute;right:10px;top:10px;font-size:16px;color:#cfcdd6}
+.fgrp.pingrp b{color:#b07400}
 </style></head><body>
 <title>SKP Viewer by 박소장</title>
 <style>@font-face{font-family:"Pretendard Variable";font-weight:45 920;font-style:normal;font-display:swap;src:url(fonts/PretendardVariable.woff2) format("woff2-variations")}
@@ -328,7 +353,7 @@ main{grid-template-columns:60px 1fr!important}
 .dsub{font-size:12.5px;font-weight:700;color:#6b6a72;margin:14px 2px 2px}
 .dnote{font-size:12px;margin:6px 2px 4px}
 #fSearch{width:100%;box-sizing:border-box;height:40px;margin:12px 0 6px;border:1px solid #dcdbe1;border-radius:10px;padding:0 12px;font:inherit;font-size:15px;background:#fff}
-.fi{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;width:100%;min-height:58px;border:0;border-bottom:1px solid var(--su-line);background:transparent;text-align:left;padding:8px 2px;color:#1f1e24}
+.fi{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;width:100%;min-height:58px;border:0;border-bottom:1px solid var(--su-line);background:transparent;text-align:left;padding:8px 2px;color:#1f1e24}
 .fi b{font-size:15px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fi em{font-style:normal;font-size:12px;color:#8a8992;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fi:active{background:#f2f1f5}
@@ -436,7 +461,7 @@ body.railOff #railShow{display:grid}
         <div class="lbox" role="status" aria-live="polite">
           <div class="spin" aria-hidden="true"></div>
           <b id="ldFile"></b>
-          <span id="ldText"></span>
+          <span id="ldText"></span><div id="ldBarWrap"><div id="ldBar"></div></div>
           <span id="ldTime" class="num"></span>
           <button type="button" class="btn small" id="ldCancel" hidden>취소</button>
         </div>
@@ -1313,7 +1338,7 @@ function runSkpWorker(buf,onProgress){
     skpJob={cancel:()=>finish(reject,Object.assign(new Error('cancelled'),{kind:'cancel'}))};
     w.onmessage=e=>{ const m=e.data||{};
       if(m.type==='ready'){ ready=true; w.postMessage({buf},[buf]); }
-      else if(m.type==='progress') onProgress(m.text);
+      else if(m.type==='progress') onProgress(m.text,m.pct);
       else if(m.type==='done') finish(resolve,m);
       else if(m.type==='error') finish(reject,Object.assign(new Error(m.message||'error'),{kind:'parse'}));
     };
@@ -1361,11 +1386,11 @@ async function openSkp(file){
     if(!rec){
       if(file.size>150e6) toast('파일이 커서 오래 걸리거나 실패할 수 있습니다.',5000);
       let res;
-      try{ res=await runSkpWorker(await file.arrayBuffer(),setLoadingText); }
+      try{ res=await runSkpWorker(await file.arrayBuffer(),loadProgress); }
       catch(e){
         if(e.kind!=='noworker') throw e;
         $('#ldCancel').hidden=true; setLoadingText('변환 중입니다. 끝날 때까지 화면이 잠시 멈춥니다'); await nextFrame();
-        res=await runSkpMain(await file.arrayBuffer(),setLoadingText);
+        res=await runSkpMain(await file.arrayBuffer(),loadProgress);
       }
       rec={key,name:file.name,size:file.size,glb:res.glb,tags:res.tags,stats:res.stats,scenes:res.scenes||[],sections:res.sections||[],camera:res.camera||null,dims:res.dims||[],units:res.units||null,v:7};
       cachePut(key,rec).catch(e=>console.warn('cache save failed',e));
@@ -1485,7 +1510,7 @@ function renderSkp(){
   const list=skpAll.filter(f=>!q||f.name.toLowerCase().includes(q)||f.dir.toLowerCase().includes(q));
   if(!list.length){ el.innerHTML='<p class="dnote">'+(skpAll.length?'일치하는 파일이 없습니다.':'skp 파일을 찾을 수 없습니다. 카톡에서 받은 파일은 먼저 "저장"을 누르세요.')+'</p>'; return; }
   list.forEach(f=>{
-    const b=document.createElement('button'); b.type='button'; b.className='fi'; b.innerHTML='<b></b><em class="num"></em>';
+    const b=document.createElement('button'); b.type='button'; b.className='fi'; b.innerHTML='<b></b><em class="num"></em>'; b.dataset.path=f.path;
     b.querySelector('b').textContent=f.name;
     const where=f.dir.replace(/^\/Download\/KakaoTalk.*/,'카카오톡 받은 파일').replace(/^\/Download$/,'다운로드').replace(/^\/Documents/,'문서').replace(/^\//,'');
     b.querySelector('em').textContent=`${shortDate(f.mod)}   ${(f.size/1e6).toFixed(1)}MB   ${where}`;
@@ -2119,6 +2144,114 @@ function syncMode(){
 }
 { const _sr=syncRail; syncRail=function(){ _sr(); syncMode(); }; }
 syncMode();
+
+
+/* ===== 사용성 7종: 진행률, 큰 첫 화면, 30초 안내, 핀, 최근 그림, 화면 안 꺼짐, 빠른 사진 ===== */
+// 1) 진행률
+function loadProgress(text,pct){
+  setLoadingText(text);
+  const w=$('#ldBarWrap'), b=$('#ldBar');
+  if(typeof pct==='number'&&pct>0){ w.style.display='block'; b.style.width=Math.min(100,Math.round(pct*100))+'%'; }
+}
+{ const _sl=showLoading; showLoading=function(){ $('#ldBar').style.width='0'; $('#ldBarWrap').style.display='none'; return _sl.apply(this,arguments); }; }
+
+// 6) 최근 모델 미리보기 그림
+const THK='skpviewer:thumbs';
+function saveThumb(key){
+  try{ renderer.render(scene,camera); const w=120,h=Math.max(1,Math.round(120*canvas.height/canvas.width));
+    const c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(canvas,0,0,w,h);
+    const t=store.get(THK)||{}; t[key]=c.toDataURL('image/jpeg',0.55);
+    const keep=recentList().map(r=>r.key); Object.keys(t).forEach(k=>{ if(!keep.includes(k)) delete t[k]; });
+    store.set(THK,t);
+  }catch(e){}
+}
+{ const _ss=showSkpResult; showSkpResult=function(rec,fileName){ return _ss(rec,fileName).then(r=>{ setTimeout(()=>saveThumb(rec.key),500); return r; }); }; }
+{ const _rr=renderRecent; renderRecent=function(){ _rr(); const t=store.get(THK)||{}; const items=$$('#recentList .item');
+    recentList().forEach((r,i)=>{ const it=items[i]; if(it&&t[r.key]&&!it.querySelector('.th')){ const im=new Image(); im.className='th'; im.src=t[r.key]; it.insertBefore(im,it.firstChild); } }); }; }
+
+// 7) 빠른 사진 (펜 없이 지금 화면 바로 공유)
+(function(){ const b=document.createElement('button'); b.type='button'; b.id='quickCam'; b.setAttribute('aria-label','지금 화면 공유');
+  b.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L19 6h0a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.5"/></svg>';
+  stage.appendChild(b); b.onclick=()=>{ if(typeof outImage==='function') outImage(true); };
+})();
+
+// 2) 화면 안 꺼지게 (웹: Wake Lock, 앱: 매니페스트/MainActivity에서도 켬)
+let _wake=null;
+async function keepAwake(){ try{ if('wakeLock' in navigator && document.visibilityState==='visible' && !_wake){ _wake=await navigator.wakeLock.request('screen'); _wake.addEventListener('release',()=>{_wake=null;}); } }catch(e){} }
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') keepAwake(); });
+keepAwake();
+
+// 5) 자주 여는 현장 핀 (앱의 skp 목록에서 꾹 누르기)
+const PINK='skpviewer:pins';
+const pinSet=()=>new Set(store.get(PINK)||[]);
+function togglePin(path){ const s=pinSet(); s.has(path)?s.delete(path):s.add(path); store.set(PINK,[...s]); if(typeof renderSkp==='function') renderSkp(); }
+if(typeof renderSkp==='function'){ const _rs=renderSkp; renderSkp=function(){ _rs(); applyPins(); }; }
+function applyPins(){
+  const el=$('#fList'); if(!el) return; const rows=[...el.querySelectorAll('.fi')]; if(!rows.length) return;
+  const pins=pinSet();
+  rows.forEach(row=>{
+    const name=(row.querySelector('b')||{}).textContent||'';
+    if(!row.dataset.path){ const f=(window.__skpByName&&window.__skpByName[name]); if(f) row.dataset.path=f.path; }
+    const path=row.dataset.path||name;
+    if(!row.querySelector('.pin')){ const s=document.createElement('span'); s.className='pin'; s.textContent='★'; row.appendChild(s);
+      let t=null; const start=()=>{ t=setTimeout(()=>{ togglePin(path); if(navigator.vibrate) navigator.vibrate(20); },550); };
+      const cancel=()=>{ clearTimeout(t); };
+      row.addEventListener('touchstart',start,{passive:true}); row.addEventListener('touchend',cancel); row.addEventListener('touchmove',cancel);
+      row.addEventListener('pointerdown',start); row.addEventListener('pointerup',cancel); row.addEventListener('pointerleave',cancel);
+    }
+    row.classList.toggle('pinned',pins.has(path));
+  });
+  // 고정된 파일을 맨 위 "자주 여는 현장" 묶음으로 모읍니다
+  const pinned=rows.filter(r=>pins.has(r.dataset.path||''));
+  el.querySelectorAll('.fgrp.pingrp').forEach(h=>h.remove());
+  if(pinned.length){ const h=document.createElement('div'); h.className='fgrp pingrp'; h.innerHTML='<b>⭐ 자주 여는 현장</b><span></span>'; h.querySelector('span').textContent=pinned.length+'개';
+    el.insertBefore(h,el.firstChild); pinned.forEach(r=>el.insertBefore(r,h.nextSibling)); }
+  // 비어 버린 묶음 머리글 정리
+  [...el.querySelectorAll('.fgrp:not(.pingrp)')].forEach(h=>{ let n=h.nextElementSibling, c=0; while(n&&!n.classList.contains('fgrp')){ if(n.classList.contains('fi')) c++; n=n.nextElementSibling; } if(!c) h.remove(); else { const sp=h.querySelector('span'); if(sp) sp.textContent=c+'개'; } });
+}
+
+// 1·4) 큰 첫 화면 + 30초 사용법
+const GUIDED='skpviewer:guided';
+function openPicker(){ const r=$('#rOpen'); if(r) r.click(); }
+(function(){
+  const st=document.createElement('div'); st.id='startScr'; st.hidden=true;
+  st.innerHTML='<div class="card"><div id="startLogo"><svg viewBox="0 0 44 44"><path d="M8 34V14l14-6 14 6v20z" fill="#CBB995"/><path d="M22 8l14 6-14 6-14-6z" fill="#EFE3C8"/><path d="M22 20v14l14-6V14z" fill="#A8977A"/></svg></div><h2>현장 스케치업 뷰어</h2><p>갤럭시탭에서 skp 도면을 열어 보세요.<br>줄자, 단면, 장면을 바로 쓸 수 있습니다.</p><button type="button" class="bigbtn" id="startOpen">도면 파일 열기</button><button type="button" class="linkbtn" id="startDemo">예시 도면 둘러보기</button></div>';
+  stage.appendChild(st);
+  $('#startOpen').onclick=()=>{ hideStart(); openPicker(); };
+  $('#startDemo').onclick=()=>{ hideStart(); if(typeof openSample==='function') openSample(); };
+
+  const g=document.createElement('div'); g.id='guide'; g.hidden=true;
+  const SL=[
+    {ic:'<path d="M5 12a3 3 0 0 1 3-3h9l4 4h15a3 3 0 0 1 3 3v3"/><path d="M5 12v21a3 3 0 0 0 3 3h26l6-16H11l-6 16"/>',h:'1. 도면 열기',t:'왼쪽 위 "열기"를 누르고 skp 파일을 고릅니다. 카톡에서 받은 파일은 먼저 저장하세요.'},
+    {ic:'<circle cx="16" cy="16" r="4"/><circle cx="30" cy="28" r="4"/><path d="M8 34c3-6 9-9 9-9M24 10s7 2 10 8"/>',h:'2. 손가락 조작',t:'한 손가락으로 돌리고, 두 손가락으로 확대하거나 옮깁니다. 스케치업과 같습니다.'},
+    {ic:'<rect x="7" y="14" width="30" height="20" rx="2"/><path d="M7 9l29-2M19 20v8l8-4z"/>',h:'3. 장면과 캡처',t:'"장면"으로 저장된 시점을 넘겨 보고, "캡처"로 표시해서 카톡으로 보냅니다.'},
+  ];
+  let gi=0, greshow=false;
+  g.innerHTML='<div class="card"><div class="pic"><svg viewBox="0 0 44 44" id="gIc"></svg></div><h3 id="gH"></h3><p class="gtext" id="gT"></p><div class="dots">'+SL.map(()=>'<i></i>').join('')+'</div><button type="button" class="bigbtn" id="gNext"></button><button type="button" class="linkbtn" id="gSkip">건너뛰기</button></div>';
+  stage.appendChild(g);
+  function paint(){ const sl=SL[gi]; $('#gIc').innerHTML=sl.ic; $('#gH').textContent=sl.h; $('#gT').textContent=sl.t;
+    $$('#guide .dots i').forEach((d,i)=>d.classList.toggle('on',i===gi));
+    $('#gNext').textContent=gi<SL.length-1?'다음':(greshow?'닫기':'도면 열기'); $('#gSkip').hidden=gi>=SL.length-1; }
+  function endGuide(){ g.hidden=true; try{ localStorage.setItem(GUIDED,'1'); }catch(e){}; }
+  $('#gNext').onclick=()=>{ if(gi<SL.length-1){ gi++; paint(); } else { endGuide(); if(!greshow) openPicker(); } };
+  $('#gSkip').onclick=()=>{ endGuide(); if(!greshow && !recentList().length) showStart(); };
+  window.showGuide=(reshow)=>{ greshow=!!reshow; gi=0; paint(); g.hidden=false; };
+  window.showStart=()=>{ st.hidden=false; };
+  window.hideStart=()=>{ st.hidden=true; };
+})();
+{ const _os=openSkp; openSkp=function(){ hideStart(); return _os.apply(this,arguments); }; }
+{ const _of=openFiles; openFiles=function(){ hideStart(); return _of.apply(this,arguments); }; }
+// 더보기에 "사용법 다시 보기"
+(function(){ const sec=$('#dRecent'); if(!sec) return; const b=document.createElement('button'); b.type='button'; b.className='dr'; b.id='howto'; b.innerHTML='<span class="lb">사용법 다시 보기</span>'; b.onclick=()=>{ openDrawer(null); showGuide(true); }; sec.parentNode.insertBefore(b,sec.nextSibling); })();
+
+// 첫 실행이면 안내, 아니면 빈 화면일 때 큰 열기 버튼
+setTimeout(()=>{
+  let guided=false; try{ guided=localStorage.getItem(GUIDED)==='1'; }catch(e){}
+  const incoming=(typeof APP!=='undefined'&&APP&&window.AndroidBridge&&window.AndroidBridge.hasIncoming&&window.AndroidBridge.hasIncoming());
+  if(incoming) return;
+  if(!guided) showGuide(false);
+  else if(!recentList().length) showStart();
+}, 200);
 
 // Files handed to the app from another app (카톡, 내 파일 › 다른 앱으로 열기)
 async function openIncoming(){

@@ -233,6 +233,7 @@ public class MainActivity extends Activity {
         }
         root = new FrameLayout(this);
         setContentView(root);
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); // 도면 보는 동안 화면이 꺼지지 않게
         takeIntent(getIntent());
         makeWebView();
         checkUpdate();
