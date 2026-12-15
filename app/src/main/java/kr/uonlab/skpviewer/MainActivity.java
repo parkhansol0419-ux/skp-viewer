@@ -48,9 +48,9 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * SKP Viewer: 뷰어 화면(HTML)을 앱 안에 넣어 두고 인터넷 없이 보여줘요.
+ * SKP Viewer: 뷰어 화면(HTML)을 앱 안에 넣어 두고 인터넷 없이 보여줍니다.
  * 앱 안의 파일은 https://appassets.androidplatform.net/ 주소로 내보내서
- * 브라우저와 똑같이 저장(최근 파일, 장면 메모)과 변환이 돌아가게 해요.
+ * 브라우저와 똑같이 저장(최근 파일, 장면 메모)과 변환이 돌아가게 합니다.
  */
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
@@ -109,7 +109,7 @@ public class MainActivity extends Activity {
             });
         }
 
-        /** 뒤에서 찾고, 다 찾으면 화면에 넘겨줘요 (화면이 멈추지 않게) */
+        /** 뒤에서 찾고, 다 찾으면 화면에 넘겨줍니다 (화면이 멈추지 않게) */
         @JavascriptInterface
         public void listSkpAsync() {
             new Thread(() -> {
@@ -165,13 +165,13 @@ public class MainActivity extends Activity {
             return saveToGallery(b64, name) != null;
         }
 
-        /** 캡처 사진을 클립보드에 넣기 (갤러리에는 안 남아요) */
+        /** 캡처 사진을 클립보드에 넣기 (갤러리에는 안 남습니다) */
         @JavascriptInterface
         public boolean copyImage(String b64, String name) {
             try {
                 File d = ShotProvider.dir(MainActivity.this);
                 File[] old = d.listFiles();
-                if (old != null) for (File o : old) o.delete();   // 지난 캡처는 지워요
+                if (old != null) for (File o : old) o.delete();   // 지난 캡처는 지웁니다
                 File f = new File(d, name.replaceAll("[^\\w.\\-가-힣]", "_"));
                 try (java.io.FileOutputStream os = new java.io.FileOutputStream(f)) {
                     os.write(android.util.Base64.decode(b64, android.util.Base64.DEFAULT));
@@ -193,7 +193,7 @@ public class MainActivity extends Activity {
         public void shareImage(String b64, String name) {
             Uri u = saveToGallery(b64, name);
             runOnUiThread(() -> {
-                if (u == null) { Toast.makeText(MainActivity.this, "사진을 만들지 못했어요", Toast.LENGTH_LONG).show(); return; }
+                if (u == null) { Toast.makeText(MainActivity.this, "사진을 만들지 못했습니다", Toast.LENGTH_LONG).show(); return; }
                 Intent i = new Intent(Intent.ACTION_SEND);
                 i.setType("image/jpeg");
                 i.putExtra(Intent.EXTRA_STREAM, u);
@@ -239,7 +239,7 @@ public class MainActivity extends Activity {
     }
 
     // ---------------- 자동 업데이트 ----------------
-    // 깃허브에 새 버전이 올라와 있으면 알려 주고, 누르면 받아서 바로 설치 화면을 띄워요.
+    // 깃허브에 새 버전이 올라와 있으면 알려 주고, 누르면 받아서 바로 설치 화면을 띄웁니다.
     private static final String LATEST = "https://api.github.com/repos/parkhansol0419-ux/skp-viewer/releases/latest";
     private long updateDownloadId = -1;
     private BroadcastReceiver doneReceiver;
@@ -284,7 +284,7 @@ public class MainActivity extends Activity {
                 final int ver = latest;
                 runOnUiThread(() -> askUpdate(ver, apk));
             } catch (Exception ignored) {
-                // 인터넷이 없으면 그냥 넘어가요
+                // 인터넷이 없으면 그냥 넘어갑니다
             }
         }).start();
     }
@@ -292,8 +292,8 @@ public class MainActivity extends Activity {
     private void askUpdate(int ver, String apk) {
         if (isFinishing()) return;
         new AlertDialog.Builder(this)
-            .setTitle("새 버전이 있어요")
-            .setMessage("SKP Viewer 1." + ver + " 이 나왔어요. 지금 업데이트할까요?\n저장한 장면과 최근 파일은 그대로 남아요.")
+            .setTitle("새 버전이 있습니다")
+            .setMessage("SKP Viewer 1." + ver + " 이 나왔습니다. 지금 업데이트하시겠습니까?\n저장한 장면과 최근 파일은 그대로 남습니다.")
             .setPositiveButton("업데이트", (d, w) -> downloadUpdate(ver, apk))
             .setNegativeButton("나중에", (d, w) -> getSharedPreferences("update", MODE_PRIVATE).edit()
                 .putInt("skipped", ver).putLong("skippedAt", System.currentTimeMillis()).apply())
@@ -302,7 +302,7 @@ public class MainActivity extends Activity {
 
     private void downloadUpdate(int ver, String apk) {
         if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
-            Toast.makeText(this, "처음 한 번만: 'SKP Viewer 허용'을 켠 뒤 뒤로 오면 업데이트가 이어져요", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "처음 한 번만: 'SKP Viewer 허용'을 켠 뒤 뒤로 오면 업데이트가 이어집니다", Toast.LENGTH_LONG).show();
             pendingVer = ver;
             pendingApk = apk;
             startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
@@ -324,7 +324,7 @@ public class MainActivity extends Activity {
                         if (id != updateDownloadId) return;
                         Uri file = dm.getUriForDownloadedFile(id);
                         if (file == null) {
-                            Toast.makeText(MainActivity.this, "업데이트를 받지 못했어요. 인터넷을 확인해 주세요", Toast.LENGTH_LONG).show();
+                            Toast.makeText(MainActivity.this, "업데이트를 받지 못했습니다. 인터넷을 확인해 주세요", Toast.LENGTH_LONG).show();
                             return;
                         }
                         Intent install = new Intent(Intent.ACTION_VIEW);
@@ -340,7 +340,7 @@ public class MainActivity extends Activity {
                 else registerReceiver(doneReceiver, f);
             }
             updateDownloadId = dm.enqueue(r);
-            Toast.makeText(this, "업데이트를 받고 있어요. 다 받으면 설치 화면이 떠요", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "업데이트를 받고 있습니다. 다 받으면 설치 화면이 뜹니다", Toast.LENGTH_LONG).show();
         } catch (Exception e) {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(apk)));  // 안 되면 브라우저로 받기
         }
@@ -406,11 +406,11 @@ public class MainActivity extends Activity {
 
             @Override
             public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
-                // 큰 도면에서 메모리가 모자라 화면이 꺼지면 앱은 살려 두고 화면만 다시 띄워요
+                // 큰 도면에서 메모리가 모자라 화면이 꺼지면 앱은 살려 두고 화면만 다시 띄웁니다
                 root.removeView(web);
                 web.destroy();
                 web = null;
-                Toast.makeText(MainActivity.this, "메모리가 모자라 화면을 다시 열었어요", Toast.LENGTH_LONG).show();
+                Toast.makeText(MainActivity.this, "메모리가 모자라 화면을 다시 열었습니다", Toast.LENGTH_LONG).show();
                 makeWebView();
                 return true;
             }
@@ -541,7 +541,7 @@ public class MainActivity extends Activity {
         return "application/octet-stream";
     }
 
-    /** 카톡, 내 파일에서 넘어온 파일을 기억해 둬요 */
+    /** 카톡, 내 파일에서 넘어온 파일을 기억해 둡니다 */
     private boolean takeIntent(Intent it) {
         if (it == null) return false;
         Uri u = null;
@@ -605,7 +605,7 @@ public class MainActivity extends Activity {
                 if (now - lastBack < 2000) finish();
                 else {
                     lastBack = now;
-                    Toast.makeText(this, "한 번 더 누르면 종료돼요", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "한 번 더 누르면 종료됩니다", Toast.LENGTH_SHORT).show();
                 }
             });
             return;
