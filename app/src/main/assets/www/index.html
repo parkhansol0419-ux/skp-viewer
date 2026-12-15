@@ -621,7 +621,7 @@ const S={ tool:'orbit', fileKey:'sample', viewKey:'sample', model:null, meshes:[
   layers:[], groups:[], tags:[], hiddenTags:new Set(), layerMode:'groups',
   bbox:new THREE.Box3(), focus:new THREE.Box3(),
   unit:1, edges:true, xray:false, measures:[], pending:null,
-  sect:{on:false,axis:'y',t:0.5,flip:false}, views:[], scenes:[], sections:[], scenePlanes:[], sceneIdx:-1, homeCam:null, cutOn:true, collide:true, planDir:(()=>{ try{ return localStorage.getItem('skpviewer:planDir')||'h'; }catch(e){ return 'h'; } })(), axesOn:true, dimsOn:true, dims:[], loop:true, stdView:null };
+  sect:{on:false,axis:'y',t:0.5,flip:false}, views:[], scenes:[], sections:[], scenePlanes:[], sceneIdx:-1, homeCam:null, cutOn:true, collide:false, planDir:(()=>{ try{ return localStorage.getItem('skpviewer:planDir')||'h'; }catch(e){ return 'h'; } })(), axesOn:true, dimsOn:true, dims:[], loop:true, stdView:null };
 const plane=new THREE.Plane(new THREE.Vector3(0,-1,0),0);
 
 /* ---------- ui helpers ---------- */
@@ -1735,7 +1735,7 @@ function putBack(st){
   if(typeof st.dims==='boolean') S.dimsOn=st.dims;
   if(typeof st.axes==='boolean'){ S.axesOn=st.axes; axes.visible=S.axesOn; }
   if(st.edges===false) hideEdges();
-  if(typeof st.collide==='boolean') S.collide=st.collide;
+  // 벽 막기는 앱을 켤 때 항상 꺼진 상태로 시작합니다
   cam2d=st.cam2d||null; tween=null;
   if(st.ortho){ orthoH=st.orthoH||orthoH; ortho.zoom=st.zoom||1; sizeOrtho(); const r=S.bbox.getBoundingSphere(new THREE.Sphere()).radius; ortho.near=-r*2; ortho.far=r*7; ortho.updateProjectionMatrix(); useCam(ortho); }
   else { useCam(persp); persp.fov=st.fov||persp.fov; persp.near=NEAR; persp.far=Math.max(S.bbox.getBoundingSphere(new THREE.Sphere()).radius*8,100); persp.updateProjectionMatrix(); }
