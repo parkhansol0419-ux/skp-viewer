@@ -1,6 +1,18 @@
 package kr.uonlab.skpviewer;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.DownloadManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.IntentFilter;
+import android.content.SharedPreferences;
+import android.provider.Settings;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.io.ByteArrayOutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.database.Cursor;
@@ -87,6 +99,136 @@ public class MainActivity extends Activity {
         setContentView(root);
         takeIntent(getIntent());
         makeWebView();
+        checkUpdate();
+    }
+
+    // ---------------- 자동 업데이트 ----------------
+    // 깃허브에 새 버전이 올라와 있으면 알려 주고, 누르면 받아서 바로 설치 화면을 띄워요.
+    private static final String LATEST = "https://api.github.com/repos/parkhansol0419-ux/skp-viewer/releases/latest";
+    private long updateDownloadId = -1;
+    private BroadcastReceiver doneReceiver;
+
+    private int myBuild() {
+        try {
+            String v = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; // "1.N"
+            return Integer.parseInt(v.substring(v.lastIndexOf('.') + 1));
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private void checkUpdate() {
+        new Thread(() -> {
+            try {
+                HttpURLConnection c = (HttpURLConnection) new URL(LATEST).openConnection();
+                c.setConnectTimeout(6000);
+                c.setReadTimeout(8000);
+                c.setRequestProperty("Accept", "application/vnd.github+json");
+                if (c.getResponseCode() != 200) return;
+                InputStream in = c.getInputStream();
+                ByteArrayOutputStream bo = new ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+                in.close();
+                JSONObject j = new JSONObject(bo.toString("UTF-8"));
+                String tag = j.optString("tag_name", "");           // "v1.N"
+                int latest = Integer.parseInt(tag.substring(tag.lastIndexOf('.') + 1));
+                if (latest <= myBuild()) return;
+                SharedPreferences sp = getSharedPreferences("update", MODE_PRIVATE);
+                if (sp.getInt("skipped", 0) == latest && System.currentTimeMillis() - sp.getLong("skippedAt", 0) < 24L * 3600 * 1000) return;
+                String url = null;
+                JSONArray as = j.optJSONArray("assets");
+                for (int i = 0; as != null && i < as.length(); i++) {
+                    JSONObject a = as.getJSONObject(i);
+                    if (a.optString("name").endsWith(".apk")) url = a.optString("browser_download_url");
+                }
+                if (url == null) return;
+                final String apk = url;
+                final int ver = latest;
+                runOnUiThread(() -> askUpdate(ver, apk));
+            } catch (Exception ignored) {
+                // 인터넷이 없으면 그냥 넘어가요
+            }
+        }).start();
+    }
+
+    private void askUpdate(int ver, String apk) {
+        if (isFinishing()) return;
+        new AlertDialog.Builder(this)
+            .setTitle("새 버전이 있어요")
+            .setMessage("SKP Viewer 1." + ver + " 이 나왔어요. 지금 업데이트할까요?\n저장한 장면과 최근 파일은 그대로 남아요.")
+            .setPositiveButton("업데이트", (d, w) -> downloadUpdate(ver, apk))
+            .setNegativeButton("나중에", (d, w) -> getSharedPreferences("update", MODE_PRIVATE).edit()
+                .putInt("skipped", ver).putLong("skippedAt", System.currentTimeMillis()).apply())
+            .show();
+    }
+
+    private void downloadUpdate(int ver, String apk) {
+        if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+            Toast.makeText(this, "처음 한 번만: 'SKP Viewer 허용'을 켠 뒤 뒤로 오면 업데이트가 이어져요", Toast.LENGTH_LONG).show();
+            pendingVer = ver;
+            pendingApk = apk;
+            startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
+            return;
+        }
+        try {
+            DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+            DownloadManager.Request r = new DownloadManager.Request(Uri.parse(apk));
+            r.setTitle("SKP Viewer 1." + ver);
+            r.setDescription("업데이트 받는 중");
+            r.setMimeType("application/vnd.android.package-archive");
+            r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE);
+            r.setDestinationInExternalFilesDir(this, null, "SKP-Viewer-1." + ver + ".apk");
+            if (doneReceiver == null) {
+                doneReceiver = new BroadcastReceiver() {
+                    @Override
+                    public void onReceive(Context ctx, Intent it) {
+                        long id = it.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1);
+                        if (id != updateDownloadId) return;
+                        Uri file = dm.getUriForDownloadedFile(id);
+                        if (file == null) {
+                            Toast.makeText(MainActivity.this, "업데이트를 받지 못했어요. 인터넷을 확인해 주세요", Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        Intent install = new Intent(Intent.ACTION_VIEW);
+                        install.setDataAndType(file, "application/vnd.android.package-archive");
+                        install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                        try { startActivity(install); } catch (Exception e) {
+                            Toast.makeText(MainActivity.this, "알림창에서 받은 파일을 눌러 설치해 주세요", Toast.LENGTH_LONG).show();
+                        }
+                    }
+                };
+                IntentFilter f = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
+                if (Build.VERSION.SDK_INT >= 33) registerReceiver(doneReceiver, f, Context.RECEIVER_EXPORTED);
+                else registerReceiver(doneReceiver, f);
+            }
+            updateDownloadId = dm.enqueue(r);
+            Toast.makeText(this, "업데이트를 받고 있어요. 다 받으면 설치 화면이 떠요", Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(apk)));  // 안 되면 브라우저로 받기
+        }
+    }
+
+    private int pendingVer = 0;
+    private String pendingApk = null;
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (pendingApk != null && (Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls())) {
+            String a = pendingApk;
+            pendingApk = null;
+            downloadUpdate(pendingVer, a);
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (doneReceiver != null) {
+            try { unregisterReceiver(doneReceiver); } catch (Exception ignored) { }
+        }
+        super.onDestroy();
     }
 
     private void makeWebView() {
