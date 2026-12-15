@@ -1,4 +1,4 @@
-# SKP Viewer
+# SKP Viewer by 박소장
 
 갤럭시탭에서 스케치업 파일(.skp)을 바로 여는 뷰어 앱이에요.
 
