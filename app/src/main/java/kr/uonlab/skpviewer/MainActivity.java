@@ -35,6 +35,15 @@ import android.widget.FrameLayout;
 import android.widget.Toast;
 
 import java.io.InputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.os.Environment;
+import android.provider.MediaStore;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -76,6 +85,66 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String incomingModified() {
             return String.valueOf(incomingSize);
+        }
+
+        /** 휴대폰 전체에서 .skp 를 찾아도 되는지 */
+        @JavascriptInterface
+        public boolean canScan() {
+            return scanAllowed();
+        }
+
+        /** 허용 화면 띄우기 (처음 한 번) */
+        @JavascriptInterface
+        public void askScan() {
+            runOnUiThread(() -> {
+                try {
+                    if (Build.VERSION.SDK_INT >= 30) {
+                        startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName())));
+                    } else {
+                        requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, 7);
+                    }
+                } catch (Exception e) {
+                    try { startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)); } catch (Exception ignored) { }
+                }
+            });
+        }
+
+        /** 휴대폰에 있는 .skp 목록 (최근 것 먼저) */
+        @JavascriptInterface
+        public String listSkp() {
+            JSONArray out = new JSONArray();
+            if (!scanAllowed()) return out.toString();
+            List<File> found = new ArrayList<>();
+            HashSet<String> seen = new HashSet<>();
+            // 1) 휴대폰 파일 목록(MediaStore)에서 빠르게
+            try (Cursor c = getContentResolver().query(MediaStore.Files.getContentUri("external"),
+                    new String[]{MediaStore.Files.FileColumns.DATA},
+                    MediaStore.Files.FileColumns.DATA + " LIKE ?", new String[]{"%.skp"}, null)) {
+                while (c != null && c.moveToNext()) {
+                    String d = c.getString(0);
+                    if (d == null) continue;
+                    File f = new File(d);
+                    if (f.isFile() && seen.add(f.getAbsolutePath())) found.add(f);
+                }
+            } catch (Exception ignored) { }
+            // 2) 목록에 아직 안 잡힌 파일까지 폴더를 직접 훑기
+            walk(Environment.getExternalStorageDirectory(), 0, found, seen, new int[]{0});
+            found.sort((a, b) -> Long.compare(b.lastModified(), a.lastModified()));
+            String root = Environment.getExternalStorageDirectory().getAbsolutePath();
+            for (File f : found) {
+                try {
+                    JSONObject o = new JSONObject();
+                    o.put("path", f.getAbsolutePath());
+                    o.put("name", f.getName());
+                    o.put("size", f.length());
+                    o.put("mod", f.lastModified());
+                    String dir = f.getParent() == null ? "" : f.getParent();
+                    if (dir.startsWith(root)) dir = dir.substring(root.length());
+                    o.put("dir", dir.isEmpty() ? "/" : dir);
+                    out.put(o);
+                } catch (Exception ignored) { }
+            }
+            return out.toString();
         }
 
         @JavascriptInterface
@@ -216,6 +285,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (web != null) web.evaluateJavascript("window.onAppResume&&window.onAppResume()", null);
         if (pendingApk != null && (Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls())) {
             String a = pendingApk;
             pendingApk = null;
@@ -253,6 +323,7 @@ public class MainActivity extends Activity {
                 String path = u.getPath();
                 if (path == null || path.equals("/")) path = "/index.html";
                 if (path.startsWith("/incoming/file")) return incomingResponse();
+                if (path.startsWith("/local/file")) return localResponse(u);
                 return assetResponse(path);
             }
 
@@ -308,6 +379,42 @@ public class MainActivity extends Activity {
             h.put("Access-Control-Allow-Origin", "*");
             h.put("Cache-Control", "no-cache");
             return new WebResourceResponse(mime(clean), mime(clean).startsWith("text") || clean.endsWith(".js") ? "utf-8" : null, 200, "OK", h, in);
+        } catch (Exception e) {
+            return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", new HashMap<>(), null);
+        }
+    }
+
+    private boolean scanAllowed() {
+        if (Build.VERSION.SDK_INT >= 30) return Environment.isExternalStorageManager();
+        return checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void walk(File dir, int depth, List<File> found, HashSet<String> seen, int[] count) {
+        if (dir == null || depth > 8 || count[0] > 30000) return;
+        File[] list = dir.listFiles();
+        if (list == null) return;
+        for (File f : list) {
+            count[0]++;
+            String n = f.getName();
+            if (f.isDirectory()) {
+                if (n.startsWith(".") || (depth == 0 && n.equals("Android"))) continue;
+                walk(f, depth + 1, found, seen, count);
+            } else if (n.toLowerCase().endsWith(".skp") && seen.add(f.getAbsolutePath())) {
+                found.add(f);
+            }
+        }
+    }
+
+    private WebResourceResponse localResponse(Uri u) {
+        try {
+            if (!scanAllowed()) throw new Exception("no permission");
+            String p = u.getQueryParameter("path");
+            if (p == null || !p.toLowerCase().endsWith(".skp")) throw new Exception("bad path");
+            File f = new File(p);
+            Map<String, String> h = new HashMap<>();
+            h.put("Access-Control-Allow-Origin", "*");
+            h.put("Cache-Control", "no-store");
+            return new WebResourceResponse("application/octet-stream", null, 200, "OK", h, new FileInputStream(f));
         } catch (Exception e) {
             return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", new HashMap<>(), null);
         }
