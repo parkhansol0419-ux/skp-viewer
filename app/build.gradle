@@ -1,0 +1,45 @@
+plugins {
+    id 'com.android.application'
+}
+
+// 깃허브에서 만들 때마다 버전 번호가 자동으로 올라가요 (덮어 설치용)
+def runNumber = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+
+android {
+    namespace 'kr.uonlab.skpviewer'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'kr.uonlab.skpviewer'
+        minSdk 24
+        targetSdk 34
+        versionCode runNumber + 100
+        versionName "1.${runNumber}"
+    }
+
+    // 서명을 고정해서 새 버전이 기존 앱 위에 덮어 깔리게 함 (저장한 장면, 최근 파일 유지)
+    signingConfigs {
+        fixed {
+            storeFile file('skpviewer.keystore')
+            storePassword 'skpviewer123'
+            keyAlias 'skpviewer'
+            keyPassword 'skpviewer123'
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.fixed
+        }
+    }
+
+    // 도면 변환 프로그램과 글꼴은 압축하지 않고 그대로 넣어요
+    androidResources {
+        noCompress 'woff2'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

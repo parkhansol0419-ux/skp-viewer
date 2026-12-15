@@ -1,0 +1,1597 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>SKP Viewer</title>
+<style>@font-face{font-family:"Pretendard Variable";font-weight:45 920;font-style:normal;font-display:swap;src:url(fonts/PretendardVariable.woff2) format("woff2-variations")}
+*{font-family:"Pretendard Variable",Pretendard,sans-serif!important}</style>
+<style>
+/* Layout: full-bleed 3D stage, tool rail on the left, collapsible panel on the right; on phones the rail drops to the bottom and the panel becomes a sheet. */
+:root{
+  --bg:#eceff2; --surface:#ffffff; --surface-2:#f4f6f8; --line:#d5dae1;
+  --fg:#1c232c; --muted:#5b6672; --accent:#d9480f; --accent-ink:#ffffff;
+  --accent-soft:#fde8dd; --sect:#1864ab; --sect-soft:#e3eefa;
+  --canvas:#e2e6eb; --edge:#2a3039;
+  --font-ui:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+  --font-num:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#14171b; --surface:#1c2026; --surface-2:#232830; --line:#323942;
+  --fg:#e7eaee; --muted:#98a2ad; --accent:#ff7b3f; --accent-ink:#1a0d06;
+  --accent-soft:#3a2216; --sect:#5aaeff; --sect-soft:#17293b;
+  --canvas:#2a2f36; --edge:#0d0f12; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#14171b; --surface:#1c2026; --surface-2:#232830; --line:#323942;
+  --fg:#e7eaee; --muted:#98a2ad; --accent:#ff7b3f; --accent-ink:#1a0d06;
+  --accent-soft:#3a2216; --sect:#5aaeff; --sect-soft:#17293b;
+  --canvas:#2a2f36; --edge:#0d0f12; color-scheme:dark}
+
+html{height:100%;box-sizing:border-box}
+*,*::before,*::after{box-sizing:border-box}
+body{height:100%;background:var(--bg);color:var(--fg);font-family:var(--font-ui);font-size:14px;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-family:var(--font-num);font-variant-numeric:tabular-nums}
+
+#app{height:100%;display:grid;grid-template-rows:auto 1fr}
+.top{display:flex;align-items:center;gap:12px;padding:8px 16px;background:var(--surface);border-bottom:1px solid var(--line);min-width:0}
+.brand{font-weight:600;letter-spacing:.02em;white-space:nowrap;display:flex;align-items:center;gap:8px}
+.brand i{display:inline-block;width:22px;height:22px;border-radius:5px;background:var(--accent);position:relative}
+.brand i::after{content:"";position:absolute;inset:5px;border:2px solid var(--accent-ink);border-radius:2px;transform:skewY(-12deg)}
+button.file{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;line-height:1.25;border:0;background:transparent;padding:4px 8px;border-radius:8px;text-align:left}
+button.file:hover{background:var(--surface-2)}
+.file .fn{display:flex;align-items:center;gap:4px;max-width:100%;font-weight:600}
+.file .fn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file .fn svg{flex:none;width:14px;height:14px;stroke:var(--muted);fill:none;stroke-width:2}
+.file .fm{max-width:100%;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);font-weight:500;white-space:nowrap;cursor:pointer}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:transparent}
+.btn.small{min-height:32px;padding:0 10px;font-size:13px}
+.btn.danger{color:var(--accent)}
+.btn svg{width:18px;height:18px}
+
+main{display:grid;grid-template-columns:64px 1fr auto;min-height:0}
+.rail{background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:4px;padding:8px 6px;overflow-y:auto}
+.tool{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 6px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:11px;min-height:56px}
+.tool svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tool:hover{color:var(--fg);background:var(--surface-2)}
+.tool[aria-pressed="true"]{color:var(--accent);background:var(--accent-soft)}
+.tool .dot{position:absolute;top:6px;right:9px;width:7px;height:7px;border-radius:50%;background:var(--sect)}
+.rail .sep{height:1px;background:var(--line);margin:4px 6px}
+
+#stage{position:relative;min-width:0;min-height:0;overflow:hidden;background:var(--canvas)}
+#c{display:block;width:100%;height:100%;touch-action:none}
+#ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#labels{position:absolute;inset:0;pointer-events:none}
+.mlabel{position:absolute;transform:translate(-50%,-50%);padding:3px 8px;border-radius:6px;background:var(--accent);color:var(--accent-ink);font-family:var(--font-num);font-size:13px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.mlabel small{opacity:.8;margin-left:2px;font-size:11px}
+
+#scenebar{position:absolute;left:0;right:0;top:0;z-index:4;display:flex;gap:2px;overflow-x:auto;padding:6px 8px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch}#scenebar::-webkit-scrollbar{display:none}#scenebar button{flex:0 0 auto;font:inherit;font-size:13px;padding:7px 14px;border:1px solid #b9bcc2;border-bottom:none;border-radius:6px 6px 0 0;background:#e9eaec;color:#222;cursor:pointer;white-space:nowrap}#scenebar button[aria-pressed=true]{background:#fff;color:#000;font-weight:600;border-color:#8a8e96}#stage.has-scenes #hint{top:46px}
+#hint{position:absolute;left:50%;top:12px;transform:translateX(-50%);max-width:calc(100% - 32px);padding:8px 14px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.08);text-align:center}
+#toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:10px 16px;border-radius:10px;background:var(--fg);color:var(--bg);font-size:13px;line-height:1.5;text-align:center;z-index:10;overflow-wrap:anywhere}
+#loading{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:color-mix(in srgb,var(--canvas) 72%,transparent);z-index:9}
+.lbox{display:flex;flex-direction:column;align-items:center;gap:6px;width:min(320px,100%);padding:20px 22px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.15);text-align:center}
+.lbox b{font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ldText{color:var(--muted);font-size:13px;line-height:1.5}
+#ldTime{color:var(--muted);font-size:12px;min-height:1.2em}
+.spin{width:28px;height:28px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:spin .9s linear infinite;margin-bottom:4px}
+@keyframes spin{to{transform:rotate(360deg)}}
+#drop{position:absolute;inset:12px;border:2px dashed var(--accent);border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent-soft) 75%,transparent);font-weight:600;z-index:6}
+
+.pop{position:absolute;left:8px;top:8px;z-index:7;width:220px;max-width:calc(100% - 16px);background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 8px 24px rgba(0,0,0,.14);padding:6px}
+.pop.wide{width:300px}
+.pop h4{margin:6px 8px 4px;font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--muted)}
+.pop button.item{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;padding:10px;border:0;border-radius:6px;background:transparent;text-align:left;min-height:42px}
+.pop button.item:hover{background:var(--surface-2)}
+.pop button.item span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pop button.item em{flex:none;font-style:normal;color:var(--muted);font-size:12px}
+.pop .seg{margin:2px 4px 6px}
+.pop .sep{height:1px;background:var(--line);margin:4px 6px}
+.pop-empty{margin:4px 10px 10px;color:var(--muted);font-size:12.5px;line-height:1.55}
+
+#sectbar{position:absolute;left:12px;right:12px;bottom:12px;z-index:3;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--sect);border-radius:var(--r);box-shadow:0 4px 16px rgba(0,0,0,.1)}
+#sectbar .grow{flex:1 1 200px;display:flex;align-items:center;gap:10px;min-width:0}
+#sectRange{flex:1;min-width:0;accent-color:var(--sect);height:32px}
+#sectVal{min-width:9.5em;font-size:13px;color:var(--muted)}
+#sectVal b{color:var(--sect);font-weight:500}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:0 12px;min-height:36px;font-size:13px;color:var(--muted)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--sect-soft);color:var(--sect);font-weight:600}
+.seg.mode{display:flex;margin-bottom:8px}
+.seg.mode button{flex:1}
+.switch{display:inline-flex;align-items:center;gap:8px;font-weight:500;cursor:pointer;min-height:36px}
+.switch input{appearance:none;width:40px;height:24px;border-radius:999px;background:var(--line);position:relative;margin:0;cursor:pointer;transition:background .15s}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--surface);transition:transform .15s}
+.switch input:checked{background:var(--sect)}
+.switch input:checked::after{transform:translateX(16px)}
+
+#panel{width:320px;background:var(--surface);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#panel.closed{display:none}
+.tabs{display:flex;border-bottom:1px solid var(--line);padding:0 8px}
+.tabs button{flex:1;border:0;background:transparent;padding:12px 4px 10px;border-bottom:2px solid transparent;color:var(--muted);font-weight:500}
+.tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+.tabs .cnt{font-family:var(--font-num);font-size:11px;margin-left:4px;color:var(--muted)}
+.pane{flex:1;overflow-y:auto;padding:12px 14px 20px;min-height:0}
+.pane-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.pane-head p{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
+.pane-head p b{color:var(--fg);font-weight:600}
+.empty{color:var(--muted);font-size:13px;line-height:1.6;padding:12px;border:1px dashed var(--line);border-radius:8px}
+
+.lg{border-bottom:1px solid var(--line)}
+.lrow{display:flex;align-items:center;gap:10px;min-height:46px}
+.lrow label{flex:1;min-width:0;display:flex;align-items:center;gap:10px;cursor:pointer}
+.lrow label span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrow input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent);flex:none;margin:0}
+.lrow .count{font-family:var(--font-num);font-size:12px;color:var(--muted)}
+.lrow .exp{border:0;background:transparent;width:36px;height:36px;border-radius:6px;color:var(--muted)}
+.lrow .exp:hover{background:var(--surface-2)}
+.lrow .exp svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;transition:transform .15s}
+.lrow .exp[aria-expanded="true"] svg{transform:rotate(90deg)}
+.lkids{padding-left:30px}
+.lkids .lrow{min-height:40px;font-size:13px}
+
+.mitem{display:grid;grid-template-columns:28px 1fr auto;gap:2px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.mitem .idx{grid-row:span 2;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-family:var(--font-num);font-size:12px}
+.mitem .tot{font-family:var(--font-num);font-size:17px}
+.mitem .tot small{font-size:12px;color:var(--muted);margin-left:3px}
+.mitem .axes{grid-column:2;font-family:var(--font-num);font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.mitem .x{grid-row:1 / span 2;grid-column:3;border:0;background:transparent;color:var(--muted);width:36px;height:36px;border-radius:6px}
+.mitem .x:hover{background:var(--surface-2);color:var(--accent)}
+
+.vform{display:flex;flex-direction:column;gap:8px;padding:12px;background:var(--surface-2);border-radius:8px;margin-bottom:12px}
+.vform input,.vform textarea{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:9px 10px}
+.vform textarea{min-height:70px;resize:vertical;line-height:1.5}
+.vform .row{display:flex;gap:8px;justify-content:flex-end}
+.vcard{padding:12px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.vcard .t{display:flex;align-items:baseline;gap:8px}
+.vcard .t b{font-weight:600}
+.vcard .t .tag{font-size:11px;padding:1px 6px;border-radius:4px;background:var(--surface-2);color:var(--muted)}
+.vcard .memo{margin:0;font-size:13px;line-height:1.55;color:var(--fg);white-space:pre-wrap;overflow-wrap:anywhere}
+.vcard .meta{font-size:12px;color:var(--muted)}
+.vcard .row{display:flex;gap:8px;flex-wrap:wrap}
+
+.guide{margin-top:18px;padding:12px;border-radius:8px;background:var(--surface-2);font-size:12.5px;line-height:1.65;color:var(--muted)}
+.guide b{color:var(--fg);font-weight:600}
+.guide ol{margin:6px 0 0;padding-left:18px}
+.guide small{display:block;margin-top:8px;font-size:11.5px}
+
+#panelBtn{display:inline-flex}
+a.btn{text-decoration:none;color:inherit}
+@media (max-width: 760px){
+  main{grid-template-columns:1fr;grid-template-rows:1fr auto}
+  .rail{grid-row:2;flex-direction:row;border-right:0;border-top:1px solid var(--line);padding:4px 6px calc(4px + env(safe-area-inset-bottom,0px));overflow-x:auto;overflow-y:hidden}
+  .tool{flex:1 0 56px}
+  .rail .sep{width:1px;height:auto;margin:6px 2px}
+  #stage{grid-row:1}
+  #panel{position:absolute;left:0;right:0;bottom:0;width:auto;height:min(62%,520px);z-index:8;border-left:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.18)}
+  main{position:relative}
+  .pop{left:8px;top:auto;bottom:8px}
+  .top{gap:8px;padding-inline:12px}
+  .top .lbl{display:none}
+  #sectbar{bottom:8px;left:8px;right:8px}
+}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}.spin{animation:none}}
+
+/* ===== SketchUp Viewer (Android) look: icon rail on the left, grey slide-out drawer ===== */
+:root{--su-rail:#ebeaef;--su-panel:#f4f3f8;--su-line:#dcdbe1;--su-red:#e8403f;--su-ink:#26252b}
+.top{display:none!important}
+#app{grid-template-rows:1fr}
+main{grid-template-columns:84px 1fr!important;grid-template-rows:1fr!important}
+.rail,#panel{display:none!important}
+#rail2{grid-row:1;grid-column:1;background:var(--su-rail);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:22px 0 18px;z-index:9;border-right:1px solid #dddce2}
+#rail2 .grp{display:flex;flex-direction:column;align-items:center;gap:10px}
+#rail2 button{width:72px;height:72px;border:0;background:transparent;color:var(--su-ink);display:grid;place-items:center;border-radius:12px;padding:0}
+#rail2 button svg{width:44px;height:44px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#rail2 button[aria-pressed="true"]{color:var(--su-red)}
+#stage{grid-row:1;grid-column:2;background:#fff!important}
+#drawer{position:absolute;left:0;top:0;bottom:0;width:min(470px,86%);background:var(--su-panel);z-index:8;display:flex;flex-direction:column;box-shadow:2px 0 10px rgba(0,0,0,.08);color:var(--su-ink)}
+#drawer[hidden]{display:none!important}
+#drawer .dh{flex:none;height:88px;display:grid;place-items:center;font-size:22px;font-weight:700;box-shadow:0 2px 3px rgba(0,0,0,.06);background:var(--su-panel);position:relative;z-index:1}
+#drawer .db{flex:1;overflow-y:auto;padding:4px 30px 30px;-webkit-overflow-scrolling:touch}
+.ds[hidden]{display:none!important}
+.dr{display:flex;align-items:center;gap:22px;width:100%;min-height:70px;border:0;border-bottom:1px solid var(--su-line);background:transparent;font-size:18px;text-align:left;color:var(--su-ink);padding:0 4px}
+.dr:last-child{border-bottom:0}
+.dr .ic{width:44px;height:44px;flex:none;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.dr .lb{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dr .val{font-weight:700;margin-left:auto}
+.dr .ck{width:30px;height:30px;flex:none;margin-left:auto;stroke:var(--su-red);fill:none;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;visibility:hidden}
+.dr[aria-checked="true"] .ck{visibility:visible}
+.dr.sw .bx{width:32px;height:32px;flex:none;margin-left:auto;border:2.5px solid var(--su-red);border-radius:4px;display:grid;place-items:center;background:#fff}
+.dr.sw .bx svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;visibility:hidden}
+.dr.sw[aria-checked="true"] .bx{background:var(--su-red)}
+.dr.sw[aria-checked="true"] .bx svg{visibility:visible}
+.dsub{font-size:18px;font-weight:700;margin:26px 4px 6px}
+.dnote{font-size:13px;color:#6b6a72;line-height:1.55;margin:4px 4px 10px}
+.dplay{display:flex;justify-content:space-around;align-items:center;padding:22px 0 26px;border-bottom:1px solid var(--su-line)}
+.dplay button{border:0;background:transparent;color:var(--su-ink);padding:0;display:grid;place-items:center}
+.dplay svg{stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.fov{padding:60px 8px 10px;position:relative}
+.fov input{width:100%;accent-color:#222}
+.fov .bub{position:absolute;top:4px;transform:translateX(-50%);background:#fff;border:1px solid #bbb;border-radius:4px;padding:6px 14px;font-size:18px;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.dfile{padding:14px 4px 10px;border-bottom:1px solid var(--su-line)}
+.dfile b{display:block;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dfile span{font-size:12.5px;color:#6b6a72}
+#drawer #recentList .item,#drawer #openSample,#drawer #recentClear{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;min-height:62px;border:0;border-bottom:1px solid var(--su-line);background:transparent;font-size:17px;text-align:left;padding:0 4px}
+#drawer .item em{font-style:normal;font-size:13px;color:#6b6a72;flex:none}
+#drawer .pop-empty{font-size:14px;color:#6b6a72;line-height:1.6;margin:10px 4px}
+#quick{position:absolute;right:14px;top:14px;z-index:6;display:flex;gap:0;background:#fff;border:1px solid #d6d5db;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.12);overflow:hidden}
+#quick button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:76px;height:64px;border:0;border-right:1px solid #e6e5ea;background:#fff;color:var(--su-ink);font-size:13px;padding:0 10px}
+#quick button:last-child{border-right:0}
+#quick svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+#quick button[aria-pressed="true"]{color:var(--su-red);background:#fff4f3}
+@media (max-width:760px){#quick button{min-width:58px;height:54px;font-size:11.5px}}
+/* tags: red check marks like the old app */
+#drawer .lrow{min-height:70px;font-size:18px;border-bottom:1px solid var(--su-line)}
+#drawer .lrow .count{display:none}
+#drawer .lrow input[type=checkbox]{order:2;appearance:none;-webkit-appearance:none;width:32px;height:32px;margin-left:auto;background:transparent;border:0;cursor:pointer}
+#drawer .lrow input[type=checkbox]:checked{background:no-repeat center/30px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5l5 5L20 6' fill='none' stroke='%23e8403f' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+#drawer .lrow label{gap:12px}
+#drawer .lrow label span{order:1}
+#drawer .btn{background:#fff}
+#drawer .mitem{border-bottom-color:var(--su-line)}
+#drawer .vcard{border-bottom-color:var(--su-line)}
+.dimlab{position:absolute;transform:translate(-50%,-50%);font-size:15px;color:#111;white-space:nowrap;pointer-events:none;text-shadow:0 0 3px #fff,0 0 3px #fff}
+@media (max-width:760px){
+  main{grid-template-columns:60px 1fr!important}
+  #rail2{padding:10px 0}
+  #rail2 button{width:52px;height:52px}
+  #rail2 button svg{width:32px;height:32px}
+  #drawer .dh{height:64px;font-size:19px}
+  #drawer .db{padding:4px 18px 24px}
+}
+
+#quick{display:none!important} /* quick buttons removed on request; the camera menu has them */
+/* compact menus: a slim rail and a small floating card instead of a full-height panel */
+main{grid-template-columns:60px 1fr!important}
+#rail2{padding:12px 0 10px}
+#rail2 .grp{gap:4px}
+#rail2 button{width:48px;height:48px;border-radius:10px}
+#rail2 button svg{width:28px;height:28px;stroke-width:1.6}
+#rail2 button[aria-pressed="true"]{background:#fde9e8}
+#drawer{left:8px;top:8px;bottom:auto;max-height:calc(100% - 16px);width:min(300px,calc(100% - 16px));border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.16);overflow:hidden;background:rgba(246,245,249,.97)}
+#drawer .dh{height:46px;font-size:15px;box-shadow:none;border-bottom:1px solid var(--su-line);background:transparent}
+#drawer .db{padding:2px 14px 12px}
+.dr{min-height:44px;gap:12px;font-size:14.5px;padding:0 2px}
+.dr .ic{width:24px;height:24px}
+.dr .ck{width:20px;height:20px}
+.dr.sw .bx{width:22px;height:22px;border-width:2px;border-radius:3px}
+.dr.sw .bx svg{width:15px;height:15px}
+.dsub{font-size:12.5px;font-weight:700;color:#6b6a72;margin:14px 2px 2px}
+.dnote{font-size:12px;margin:6px 2px 4px}
+.dplay{padding:10px 0 12px}
+.dplay #scPrev svg,.dplay #scNext svg{width:40px;height:40px}
+.dplay #scPlay svg{width:56px;height:56px}
+.fov{padding:42px 6px 4px}
+.fov .bub{font-size:14px;padding:3px 9px;top:6px}
+.dfile{padding:8px 2px 8px}
+.dfile b{font-size:14.5px}
+#drawer #recentList .item,#drawer #openSample,#drawer #recentClear{min-height:44px;font-size:14px}
+#drawer .lrow{min-height:44px;font-size:14.5px}
+#drawer .lrow input[type=checkbox]{width:22px;height:22px}
+#drawer .lrow input[type=checkbox]:checked{background-size:20px}
+#quick{top:10px;right:10px;border-radius:10px}
+#quick button{min-width:60px;height:46px;font-size:11.5px;gap:2px}
+#quick svg{width:20px;height:20px}
+@media (max-width:760px){
+  main{grid-template-columns:52px 1fr!important}
+  #rail2 button{width:44px;height:44px}
+  #rail2 button svg{width:26px;height:26px}
+  #drawer{width:calc(100% - 16px)}
+}
+
+/* readable rail: icon + word, clear active state */
+main{grid-template-columns:68px 1fr!important}
+#rail2{background:#f2f1f5;border-right:1px solid #dcdbe1;padding:10px 0}
+#rail2 .grp{gap:2px}
+#rail2 button{width:60px;height:56px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#3a3940}
+#rail2 button svg{width:27px;height:27px;stroke-width:1.7}
+#rail2 .rl{font-size:11.5px;font-weight:600;letter-spacing:-.2px;line-height:1}
+#rail2 button[aria-pressed="true"]{background:#e8403f;color:#fff}
+#rail2 button:not([aria-pressed="true"]):active{background:#e4e3e9}
+#drawer{left:6px;width:min(310px,calc(100% - 12px))}
+#drawer .dh{font-size:16px;font-weight:800;color:#1f1e24}
+.dr{font-size:15px;color:#1f1e24;font-weight:500}
+.dr[aria-checked="true"]{font-weight:700}
+.dsub{font-size:12px;letter-spacing:.2px;color:#8a8992;margin:18px 2px 2px}
+.ds>.dsub:first-child{border-top:0;padding-top:0}
+@media (max-width:760px){ main{grid-template-columns:58px 1fr!important} #rail2 button{width:52px;height:50px} #rail2 .rl{font-size:10.5px} }
+</style>
+
+<div id="app">
+  <header class="top">
+    <div class="brand"><i aria-hidden="true"></i><span class="lbl">현장 뷰어</span></div>
+    <button type="button" class="file" id="fileBtn" aria-haspopup="true" title="최근 연 모델">
+      <span class="fn"><span id="fileName">예시 모델 (거실 단면)</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>
+      <span class="fm num" id="fileMeta">불러오는 중</span>
+    </button>
+    <button type="button" class="btn primary" id="openBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/><path d="M12 4v11M7 9l5-5 5 5"/></svg>
+      <span>파일 열기</span>
+    </button>
+    <a class="btn ghost" id="convLink" href="convert.html" hidden title="버전 변환">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg>
+      <span class="lbl">버전 변환</span>
+    </a>
+    <input type="file" id="fileInput" multiple style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:-9999px" tabindex="-1" aria-hidden="true">
+    <button class="btn ghost" id="panelBtn" aria-pressed="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg>
+      <span class="lbl">패널</span>
+    </button>
+  </header>
+
+  <main>
+    <nav id="rail2" aria-label="메뉴"><div class="grp"><button type="button" data-d="home" aria-pressed="false" title="홈"><svg viewBox="0 0 44 44"><path d="M7 21L22 8l15 13"/><path d="M11 18v19h8V27h6v10h8V18"/><path d="M30 9h5v5"/></svg><span class="rl">홈</span></button><button type="button" data-d="tools" aria-pressed="false" title="툴"><svg viewBox="0 0 44 44"><circle cx="25" cy="20" r="13"/><circle cx="25" cy="20" r="8"/><path d="M12 20v14H6M6 36h12"/></svg><span class="rl">툴</span></button><button type="button" data-d="scenes" aria-pressed="false" title="장면"><svg viewBox="0 0 44 44"><rect x="7" y="16" width="30" height="20" rx="1.5"/><path d="M7 10l29-3 1 6-29 3z"/><path d="M13 9.5l3 5M19 9l3 5M25 8.3l3 5M31 7.7l3 5"/><path d="M19 21v10l8-5z"/></svg><span class="rl">장면</span></button><button type="button" data-d="tags" aria-pressed="false" title="태그"><svg viewBox="0 0 44 44"><path d="M22 7L6 15l16 8 16-8z"/><path d="M6 22l16 8 16-8"/><path d="M6 29l16 8 16-8"/></svg><span class="rl">태그</span></button><button type="button" data-d="camera" aria-pressed="false" title="카메라"><svg viewBox="0 0 44 44"><rect x="5" y="12" width="34" height="23" rx="3"/><circle cx="23" cy="23.5" r="7.5"/><circle cx="23" cy="23.5" r="4"/><path d="M10 12V9h6v3"/><circle cx="11" cy="17" r="1"/></svg><span class="rl">카메라</span></button><button type="button" data-d="view" aria-pressed="false" title="뷰"><svg viewBox="0 0 44 44"><circle cx="13" cy="25" r="6"/><circle cx="31" cy="25" r="6"/><path d="M19 25h6M4 24h3M37 24h3"/></svg><span class="rl">뷰</span></button></div><div class="grp"><button type="button" data-d="nav" aria-pressed="false" title="탐색 도구 모음"><svg viewBox="0 0 44 44"><path d="M22 8v28"/><path d="M15 15a6 6 0 1 0-1 10l3 3"/><path d="M29 15a6 6 0 1 1 1 10l-3 3"/></svg><span class="rl">탐색</span></button></div></nav>
+    <nav class="rail" aria-label="도구">
+      <button class="tool" data-tool="orbit" aria-pressed="true" title="둘러보기">
+        <svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>둘러보기</button>
+      <button class="tool" data-tool="measure" aria-pressed="false" title="줄자">
+        <svg viewBox="0 0 24 24"><rect x="2.5" y="8" width="19" height="8" rx="1.5"/><path d="M6 8v3M9.5 8v4.5M13 8v3M16.5 8v4.5"/></svg>줄자</button>
+      <button class="tool" data-tool="section" aria-pressed="false" title="단면">
+        <svg viewBox="0 0 24 24"><path d="M4 7l8-4 8 4-8 4z"/><path d="M4 7v10l8 4"/><path d="M3 13h18" stroke-dasharray="2 2.5"/></svg>단면<span class="dot" id="sectDot" hidden></span></button>
+      <div class="sep"></div>
+      <button class="tool" data-pop="views" aria-pressed="false" title="시점">
+        <svg viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>시점</button>
+      <button class="tool" id="fitBtn" title="전체 보기">
+        <svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>전체</button>
+      <button class="tool" data-pop="display" aria-pressed="false" title="표시">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none" opacity=".35"/></svg>표시</button>
+    </nav>
+
+    <div id="stage">
+      <canvas id="c"></canvas>
+      <svg id="ov" aria-hidden="true"></svg>
+      <div id="labels"></div>
+      <div id="drawer" hidden role="dialog" aria-labelledby="dTitle"><div class="dh" id="dTitle"></div><div class="db"><section class="ds" data-d="home" data-t="홈"><div class="dfile"><b id="dFileName"></b><span id="dFileMeta" class="num"></span></div><button type="button" class="dr" id="dOpen"><span class="lb">파일 열기</span></button><a class="dr" id="dConv" href="convert.html" hidden style="text-decoration:none"><span class="lb">버전 변환 (2017로 낮추기)</span></a><div class="dsub">최근 연 모델</div><div id="dRecent"></div></section><section class="ds" data-d="tools" data-t="툴"><button type="button" class="dr" id="tTape" role="menuitemradio" aria-checked="false"><svg class="ic" viewBox="0 0 44 44"><circle cx="25" cy="20" r="13"/><circle cx="25" cy="20" r="8"/><path d="M12 20v14H6M6 36h12"/></svg><span class="lb">줄자</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="tSect" role="menuitemradio" aria-checked="false"><svg class="ic" viewBox="0 0 44 44"><path d="M22 5v34M5 22h34M17 10l5-5 5 5M17 34l5 5 5-5M10 17l-5 5 5 5M34 17l5 5-5 5"/></svg><span class="lb">단면 이동</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="tSel" role="menuitemradio" aria-checked="false"><svg class="ic" viewBox="0 0 44 44"><path d="M9 6l25 13-11 3 9 13-4 3-9-13-7 8z"/></svg><span class="lb">선택</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><div class="dsub">측정 기록</div><div id="dMeasures"></div><div class="dsub">단위 기본 설정</div><button type="button" class="dr" id="uFmt"><span class="lb">형식</span><span class=val>십진수</span></button><button type="button" class="dr" id="uUnit"><span class="lb">단위</span><span class=val>밀리미터</span></button><button type="button" class="dr" id="uDec"><span class="lb">소수점 이하 자릿수</span><span class=val>0mm</span></button></section><section class="ds" data-d="scenes" data-t="장면"><div class="dsub" style="margin-top:14px">애니메이션</div><button type="button" class="dr sw" id="scLoop" role="menuitemcheckbox" aria-checked="true"><span class="lb">반복</span><span class="bx"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></span></button><div class="dplay"><button type="button" id="scPrev" aria-label="이전 장면"><svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30"/><path d="M24 22v20M42 22L28 32l14 10z"/></svg></button><button type="button" id="scPlay" aria-label="재생"><svg width="98" height="98" viewBox="0 0 98 98"><circle cx="49" cy="49" r="46" stroke-width="2.4"/><path id="scPlayIc" d="M38 30v38l30-19z" stroke-width="2.4"/></svg></button><button type="button" id="scNext" aria-label="다음 장면"><svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30"/><path d="M40 22v20M22 22l14 10-14 10z"/></svg></button></div><div id="dScenes"></div><div class="dsub">내 장면 (메모)</div><div id="dMyViews"></div></section><section class="ds" data-d="tags" data-t="태그"><div id="dTags"></div></section><section class="ds" data-d="camera" data-t="카메라"><div class="dsub" style="margin-top:14px">투영</div><button type="button" class="dr" id="cPersp" role="menuitemradio" aria-checked="false"><span class="lb">원근 투영</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="cOrtho" role="menuitemradio" aria-checked="false"><span class="lb">평행 투영 (도면처럼)</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><div class="dsub">표준 보기</div><button type="button" class="dr" id="vTop" role="menuitemradio" aria-checked="false"><span class="lb">평면 (맨 위, 탑뷰)</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="vBottom" role="menuitemradio" aria-checked="false"><span class="lb">맨 아래</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="vFront" role="menuitemradio" aria-checked="false"><span class="lb">앞</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="vBack" role="menuitemradio" aria-checked="false"><span class="lb">뒤</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="vLeft" role="menuitemradio" aria-checked="false"><span class="lb">왼쪽</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="vRight" role="menuitemradio" aria-checked="false"><span class="lb">오른쪽</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="vIso" role="menuitemradio" aria-checked="false"><span class="lb">이소메트릭</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><div class="dsub">평면 방향</div><button type="button" class="dr" id="pH" role="menuitemradio" aria-checked="true"><span class="lb">가로로 길게</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="pV" role="menuitemradio" aria-checked="false"><span class="lb">세로로 길게</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><div class="dsub">시야 각도 (원근 투영일 때)</div><div class="fov"><span class="bub num" id="fovBub">45°</span><input type="range" id="fovRange" min="10" max="120" value="45" aria-label="시야"></div></section><section class="ds" data-d="view" data-t="뷰"><button type="button" class="dr sw" id="wCut" role="menuitemcheckbox" aria-checked="true"><span class="lb">단면 컷</span><span class="bx"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></span></button><button type="button" class="dr sw" id="wAxes" role="menuitemcheckbox" aria-checked="true"><span class="lb">축</span><span class="bx"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></span></button><button type="button" class="dr sw" id="wDims" role="menuitemcheckbox" aria-checked="true"><span class="lb">치수</span><span class="bx"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></span></button><button type="button" class="dr sw" id="wEdges" role="menuitemcheckbox" aria-checked="true"><span class="lb">가장자리 (모서리선)</span><span class="bx"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></span></button><button type="button" class="dr sw" id="wXray" role="menuitemcheckbox" aria-checked="false"><span class="lb">엑스레이 (면 비침)</span><span class="bx"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></span></button></section><section class="ds" data-d="nav" data-t="탐색 도구 모음"><button type="button" class="dr" id="nOrbit" role="menuitemradio" aria-checked="false"><svg class="ic" viewBox="0 0 44 44"><path d="M22 8v28"/><path d="M15 15a6 6 0 1 0-1 10l3 3"/><path d="M29 15a6 6 0 1 1 1 10l-3 3"/></svg><span class="lb">궤도 (누른 곳 중심)</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="nLook" role="menuitemradio" aria-checked="false"><svg class="ic" viewBox="0 0 44 44"><path d="M4 22s7-10 18-10 18 10 18 10-7 10-18 10S4 22 4 22z"/><circle cx="22" cy="22" r="5"/></svg><span class="lb">둘러보기 (제자리 회전)</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="nPan" role="menuitemradio" aria-checked="false"><svg class="ic" viewBox="0 0 44 44"><path d="M14 24V11a2.5 2.5 0 0 1 5 0v10M19 21V8a2.5 2.5 0 0 1 5 0v13M24 21V9a2.5 2.5 0 0 1 5 0v13M29 22v-8a2.5 2.5 0 0 1 5 0v12c0 7-4 12-11 12-5 0-8-3-11-8l-4-7a2.4 2.4 0 0 1 4-2l2 3"/></svg><span class="lb">이동(상하/좌우)</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="nZoom" role="menuitemradio" aria-checked="false"><svg class="ic" viewBox="0 0 44 44"><circle cx="18" cy="18" r="11"/><path d="M26 26l12 12M18 12v12M12 18h12"/></svg><span class="lb">확대/축소</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="nFit" role="menuitemradio" aria-checked="false"><svg class="ic" viewBox="0 0 44 44"><circle cx="22" cy="21" r="8"/><path d="M28 27l8 8M6 14V6h8M30 6h8v8M6 30v8h8"/><path d="M6 6l6 6M38 6l-6 6M6 38l6-6"/></svg><span class="lb">범위 확대/축소</span></button><button type="button" class="dr sw" id="nCollide" role="menuitemcheckbox" aria-checked="true"><span class="lb">벽 통과 막기</span><span class="bx"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></span></button><p class="dnote">한 손가락: 고른 방식대로 회전. 두 손가락: 끌면 이동, 벌리면 확대.</p></section></div></div>
+      <div id="quick" role="toolbar" aria-label="빠른 보기">
+        <button type="button" id="qTop" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 12h16M12 4v16"/></svg><span>평면</span></button>
+        <button type="button" id="qOrtho" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 8h10v10H5zM9 4h10v10M5 8l4-4M15 8l4-4M15 18l4-4"/></svg><span>평행 투영</span></button>
+        <button type="button" id="qPersp" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 6l7 2v8l-7 2zM10 8h11v8H10"/></svg><span>원근 투영</span></button>
+      </div>
+      <div id="scenebar" hidden role="tablist" aria-label="장면"></div>
+      <div id="hint" hidden></div>
+      <div id="toast" hidden></div>
+      <div id="loading" hidden>
+        <div class="lbox" role="status" aria-live="polite">
+          <div class="spin" aria-hidden="true"></div>
+          <b id="ldFile"></b>
+          <span id="ldText"></span>
+          <span id="ldTime" class="num"></span>
+          <button type="button" class="btn small" id="ldCancel" hidden>취소</button>
+        </div>
+      </div>
+      <div id="drop" hidden>여기에 놓으면 열려요</div>
+
+      <div class="pop wide" id="pop-recent" hidden>
+        <h4>최근 연 모델</h4>
+        <div id="recentList"></div>
+        <div class="sep"></div>
+        <button class="item" id="openSample"><span>예시 모델</span><em>거실 단면</em></button>
+        <button class="item" id="recentClear"><span>기록 지우기</span><em>이 기기에 저장된 모델 삭제</em></button>
+      </div>
+      <div class="pop" id="pop-views" hidden>
+        <h4>시점</h4>
+        <button class="item" data-view="iso">등각 <em>기본</em></button>
+        <button class="item" data-view="top">위 <em>평면</em></button>
+        <button class="item" data-view="front">정면</button>
+        <button class="item" data-view="back">후면</button>
+        <button class="item" data-view="left">좌측</button>
+        <button class="item" data-view="right">우측</button>
+        <h4>현장 단축</h4>
+        <button class="item" data-view="plan1200">평면도 <em class="num">FL+1,200 단면</em></button>
+      </div>
+      <div class="pop" id="pop-display" hidden>
+        <h4>표시</h4>
+        <button class="item" id="edgeBtn">모서리선 <em id="edgeState">켜짐</em></button>
+        <button class="item" id="xrayBtn">엑스레이 <em id="xrayState">꺼짐</em></button>
+        <h4>모델 단위</h4>
+        <div class="seg" id="unitSeg">
+          <button data-u="1" aria-pressed="true">m</button>
+          <button data-u="0.01">cm</button>
+          <button data-u="0.001">mm</button>
+          <button data-u="0.0254">inch</button>
+        </div>
+      </div>
+
+      <div id="sectbar" hidden>
+        <label class="switch"><input type="checkbox" id="sectOn"> 단면</label>
+        <div class="seg" id="axisSeg" role="group" aria-label="자르는 방향">
+          <button data-axis="y" aria-pressed="true">높이</button>
+          <button data-axis="x" aria-pressed="false">좌우</button>
+          <button data-axis="z" aria-pressed="false">앞뒤</button>
+        </div>
+        <div class="grow">
+          <input type="range" id="sectRange" min="0" max="1000" value="500" aria-label="단면 위치">
+          <span id="sectVal" class="num"></span>
+        </div>
+        <button class="btn small" id="sectFlip">반대쪽</button>
+      </div>
+    </div>
+
+    <aside id="panel">
+      <div class="tabs" role="tablist">
+        <button role="tab" data-tab="layers" aria-selected="true">레이어<span class="cnt" id="cntLayers"></span></button>
+        <button role="tab" data-tab="measures" aria-selected="false">측정<span class="cnt" id="cntMeasures"></span></button>
+        <button role="tab" data-tab="views" aria-selected="false">장면<span class="cnt" id="cntViews"></span></button>
+      </div>
+      <div class="pane" id="pane-layers">
+        <div class="seg mode" id="layerMode" hidden>
+          <button data-mode="tags" aria-pressed="true">태그</button>
+          <button data-mode="groups" aria-pressed="false">그룹</button>
+        </div>
+        <div class="pane-head"><p id="layerNote"></p></div>
+        <div id="layerList"></div>
+        <div class="row" style="display:flex;gap:8px;margin-top:12px">
+          <button class="btn small" id="allOn">모두 켜기</button>
+          <button class="btn small" id="allOff">모두 끄기</button>
+        </div>
+        <div class="guide">
+          <b>스케치업 파일 여는 법</b>
+          <ol>
+            <li>.skp 파일을 갤럭시탭으로 옮기기 (카톡, 드라이브, USB)</li>
+            <li>위의 <b>파일 열기</b>에서 .skp 선택 (스케치업 2013 이후 파일)</li>
+            <li>한 번 연 모델은 이 기기에 저장돼요. 다음부터는 위의 <b>파일 이름</b>을 눌러 바로 열 수 있어요.</li>
+          </ol>
+          안 열리는 파일은 PC에서 <b>파일 › 내보내기 › 3D 모델 › .dae</b>로 저장해 열면 돼요.
+          <small>.skp 변환에는 오픈소스 OpenSKP(MIT)를 써요. 변환은 이 태블릿 안에서만 이루어지고 파일은 어디로도 보내지 않아요.</small>
+        </div>
+      </div>
+      <div class="pane" id="pane-measures" hidden>
+        <div class="pane-head"><p>줄자로 두 점을 찍으면 mm로 기록돼요. 꼭짓점 근처는 자동으로 붙어요.</p><button class="btn small" id="clearM">모두 지우기</button></div>
+        <div id="measureList"></div>
+      </div>
+      <div class="pane" id="pane-views" hidden>
+        <div class="pane-head"><p>지금 보이는 시점, 단면, 레이어, 측정을 한 번에 저장해요.</p></div>
+        <button class="btn primary" id="newView" style="width:100%;margin-bottom:12px">현재 장면 저장</button>
+        <form class="vform" id="viewForm" hidden>
+          <input id="vName" placeholder="장면 이름" maxlength="40">
+          <textarea id="vMemo" placeholder="메모 (예: 붙박이장 문짝 포함 깊이 600 확인, 고객 설명용)"></textarea>
+          <div class="row"><button type="button" class="btn small ghost" id="vCancel">취소</button><button type="submit" class="btn small primary">저장</button></div>
+        </form>
+        <div id="viewList"></div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script src="lib/GLTFLoader.js"></script>
+<script src="lib/TGALoader.js"></script>
+<script src="lib/ColladaLoader.js"></script>
+<script src="lib/OBJLoader.js"></script>
+<script>
+(function(){
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const stage=$('#stage'), canvas=$('#c'), ov=$('#ov'), labelsEl=$('#labels');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fmt=n=>Math.round(n).toLocaleString('ko-KR');
+const store={get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const nextFrame=()=>new Promise(r=>setTimeout(r,40));
+const APP=!!window.AndroidBridge;
+if(APP){ // inside the Android app: load the converter as a blob so it never depends on how the app serves files
+  fetch('skp-worker.js').then(r=>r.text()).then(t=>{ window.__skpWorkerUrl=URL.createObjectURL(new Blob([t],{type:'text/javascript'})); }).catch(()=>{});
+}
+
+if(typeof THREE==='undefined'){ $('#hint').hidden=false; $('#hint').textContent='3D 엔진을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.'; return; }
+
+/* ---------- three setup ---------- */
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.outputEncoding=THREE.sRGBEncoding;
+const scene=new THREE.Scene();
+const persp=new THREE.PerspectiveCamera(45,1,0.01,1000);
+const ortho=new THREE.OrthographicCamera(-1,1,1,-1,0.01,1000);
+let camera=persp;
+/* SketchUp scenes can carry a 2D zoom/pan on top of the camera (scale_2d / center_2d) */
+let cam2d=null;
+[persp,ortho].forEach(cam=>{ const f=cam.updateProjectionMatrix.bind(cam); cam.updateProjectionMatrix=function(){ f();
+  if(cam2d&&(cam2d.scale!==1||cam2d.cx||cam2d.cy)){ const k=1/(cam2d.scale||1); this.projectionMatrix.premultiply(new THREE.Matrix4().set(k,0,0,-2*cam2d.cx*(cam2d.scale||1), 0,k,0,-2*cam2d.cy*(cam2d.scale||1), 0,0,1,0, 0,0,0,1)); this.projectionMatrixInverse.copy(this.projectionMatrix).invert(); } }; });
+const controls=new THREE.OrbitControls(camera,canvas);
+controls.enableDamping=true; controls.dampingFactor=0.14; controls.screenSpacePanning=true;
+controls.touches={ONE:THREE.TOUCH.ROTATE,TWO:THREE.TOUCH.DOLLY_PAN};
+/* SketchUp-style shading: light comes from the camera (light 80, dark 45), no sun shadows */
+/* SketchUp shading with shadows off: a fixed sun from the south-east above (file x+, y-, z+), dark side 78 %
+   (fitted to SketchUp's own renders of this model: faces toward the sun ~99 %, away ~78 %) */
+const amb=new THREE.AmbientLight(0xffffff,0.78); scene.add(amb);
+const sun=new THREE.DirectionalLight(0xffffff,0.37); sun.position.set(1,1,1); scene.add(sun); scene.add(sun.target);
+scene.add(persp); scene.add(ortho);
+let orthoH=10;
+function sizeOrtho(){ const a=persp.aspect||1; ortho.left=-orthoH/2*a; ortho.right=orthoH/2*a; ortho.top=orthoH/2; ortho.bottom=-orthoH/2; ortho.updateProjectionMatrix(); }
+function useCam(c){ if(c===camera) return; c.position.copy(camera.position); c.quaternion.copy(camera.quaternion); camera=c; controls.object=c; markDirty(); }
+/* section fill: inside of cut solids shows SketchUp's dark section colour */
+const CAP={value:0}, CAPC={value:new THREE.Color('#7d7d7d')};
+/* SketchUp axes: red X, green Y, blue Z (file coordinates), solid on the + side, dotted on the - side */
+const axes=new THREE.Group(); scene.add(axes);
+function buildAxes(R){ axes.clear(); const D=[[1,0,0,0xd62828],[0,0,-1,0x2a9d3a],[0,1,0,0x1d4ed8]];
+  D.forEach(([x,y,z,c])=>{ const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(x*R,y*R,z*R)]); axes.add(new THREE.Line(g,new THREE.LineBasicMaterial({color:c})));
+    const g2=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(-x*R,-y*R,-z*R)]); const l=new THREE.Line(g2,new THREE.LineDashedMaterial({color:c,dashSize:R/400,gapSize:R/400})); l.computeLineDistances(); axes.add(l); }); }
+const modelRoot=new THREE.Group(); scene.add(modelRoot);
+const edgeMat=new THREE.LineBasicMaterial({color:0x000000});
+const edgeCache=new Map();
+let dirty=true; const markDirty=()=>{dirty=true};
+controls.addEventListener('change',markDirty);
+controls.addEventListener('start',()=>{ if(cam2d){ cam2d=null; persp.updateProjectionMatrix(); ortho.updateProjectionMatrix(); markDirty(); } });
+
+const SU_STYLE=true; // draw like SketchUp: white background, black edges, camera light
+function readTheme(){
+  const cs=getComputedStyle(document.documentElement);
+  scene.background=new THREE.Color(SU_STYLE?'#ffffff':(cs.getPropertyValue('--canvas').trim()||'#e2e6eb'));
+  edgeMat.color.set(SU_STYLE?'#000000':(cs.getPropertyValue('--edge').trim()||'#2a3039'));
+  markDirty();
+}
+readTheme();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',readTheme);
+new MutationObserver(readTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+let firstFit=true;
+new ResizeObserver(()=>{
+  const w=stage.clientWidth,h=stage.clientHeight; if(!w||!h) return;
+  renderer.setSize(w,h,false); persp.aspect=w/h; persp.updateProjectionMatrix(); sizeOrtho();
+  ov.setAttribute('viewBox',`0 0 ${w} ${h}`); markDirty();
+  if(firstFit&&S.model){ firstFit=false; fitView('iso',false); }
+}).observe(stage);
+
+/* ---------- state ---------- */
+const S={ tool:'orbit', fileKey:'sample', viewKey:'sample', model:null, meshes:[],
+  layers:[], groups:[], tags:[], hiddenTags:new Set(), layerMode:'groups',
+  bbox:new THREE.Box3(), focus:new THREE.Box3(),
+  unit:1, edges:true, xray:false, measures:[], pending:null,
+  sect:{on:false,axis:'y',t:0.5,flip:false}, views:[], scenes:[], sections:[], scenePlanes:[], sceneIdx:-1, homeCam:null, cutOn:true, collide:true, planDir:(()=>{ try{ return localStorage.getItem('skpviewer:planDir')||'h'; }catch(e){ return 'h'; } })(), axesOn:true, dimsOn:true, dims:[], loop:true, stdView:null };
+const plane=new THREE.Plane(new THREE.Vector3(0,-1,0),0);
+
+/* ---------- ui helpers ---------- */
+let toastT;
+function toast(msg,ms=2600){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,ms)}
+function hint(msg){const h=$('#hint'); if(msg){h.textContent=msg;h.hidden=false}else h.hidden=true}
+const toMM=d=>d*S.unit*1000;
+const isUntagged=n=>!n||n==='Layer0'||n==='Untagged';
+const displayName=o=>((o.userData&&o.userData.name)||o.name||'').trim();
+
+const loading=$('#loading'); let ldTimer=null, ldStart=0;
+function showLoading(file,text,cancellable){
+  loading.hidden=false; $('#ldFile').textContent=file; setLoadingText(text);
+  $('#ldCancel').hidden=!cancellable; ldStart=Date.now(); clearInterval(ldTimer); ldTimer=setInterval(tickLoading,1000); tickLoading();
+}
+function setLoadingText(t){ $('#ldText').textContent=t; }
+function tickLoading(){ const s=Math.floor((Date.now()-ldStart)/1000); $('#ldTime').textContent=s>=2?`${s}초`:''; }
+function hideLoading(){ loading.hidden=true; clearInterval(ldTimer); }
+
+/* ---------- model prep ---------- */
+function disposeModel(){
+  if(!S.model) return;
+  S.model.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{ if(m!==edgeMat){ for(const k in m){ if(m[k]&&m[k].isTexture) m[k].dispose(); } m.dispose(); } }); } });
+  edgeCache.forEach(g=>g.dispose()); edgeCache.clear();
+  modelRoot.remove(S.model); S.model=null;
+}
+function topNodes(root){
+  let n=root;
+  while(n.children.length===1 && !n.isMesh) n=n.children[0];
+  const kids=n.children.filter(c=>{let has=false;c.traverse(o=>{if(o.isMesh)has=true});return has});
+  return kids.length?kids:[n];
+}
+const suCache=new Map();
+/* SketchUp "colorize": the texture keeps its light/dark pattern but takes the material colour's hue and saturation */
+const tintCache=new Map();
+function rgb2hsl(r,g,b){ const mx=Math.max(r,g,b), mn=Math.min(r,g,b), l=(mx+mn)/2; if(mx===mn) return [0,0,l]; const d=mx-mn, s=l>0.5?d/(2-mx-mn):d/(mx+mn); let h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4; return [h/6,s,l]; }
+function hue2(p,q,t){ if(t<0)t+=1; if(t>1)t-=1; return t<1/6?p+(q-p)*6*t:t<1/2?q:t<2/3?p+(q-p)*(2/3-t)*6:p; }
+function hsl2rgb(h,s,l){ if(!s) return [l,l,l]; const q=l<0.5?l*(1+s):l+s-l*s, p=2*l-q; return [hue2(p,q,h+1/3),hue2(p,q,h),hue2(p,q,h-1/3)]; }
+function tintTex(map,rgb){
+  const key=map.uuid+rgb.join(','); if(tintCache.has(key)) return tintCache.get(key);
+  let out=map;
+  try{
+    const img=map.image; const w=img.width, h=img.height; if(!w||!h) return map;
+    const c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d'); x.drawImage(img,0,0);
+    const id=x.getImageData(0,0,w,h), d=id.data; let sum=0; for(let i=0;i<d.length;i+=4) sum+=(Math.max(d[i],d[i+1],d[i+2])+Math.min(d[i],d[i+1],d[i+2]))/510;
+    const La=sum/(d.length/4); const [Ht,St,Lt]=rgb2hsl(rgb[0]/255,rgb[1]/255,rgb[2]/255);
+    for(let i=0;i<d.length;i+=4){ const L=(Math.max(d[i],d[i+1],d[i+2])+Math.min(d[i],d[i+1],d[i+2]))/510; const o=hsl2rgb(Ht,St,Math.min(1,Math.max(0,L+(Lt-La)))); d[i]=o[0]*255; d[i+1]=o[1]*255; d[i+2]=o[2]*255; }
+    x.putImageData(id,0,0);
+    const t=new THREE.CanvasTexture(c); t.encoding=map.encoding; t.wrapS=map.wrapS; t.wrapT=map.wrapT; t.flipY=map.flipY; t.repeat.copy(map.repeat); t.offset.copy(map.offset); t.anisotropy=map.anisotropy; out=t;
+  }catch(e){ console.warn('tint failed',e); }
+  tintCache.set(key,out); return out;
+}
+function suMat(m){
+  if(!m||m.isMeshLambertMaterial||!m.isMaterial) return m;
+  if(suCache.has(m)) return suCache.get(m);
+  /* OpenSKP writes SketchUp's sRGB colour straight into baseColorFactor (glTF reads it as linear) and keeps
+     the material's average colour on textured faces too; SketchUp shows the texture as is. */
+  const col=m.map?new THREE.Color(0xffffff):(m.color?m.color.clone().convertSRGBToLinear():new THREE.Color(0xffffff));
+  const tint=m.map&&m.userData&&m.userData.suColorize;
+  const n=new THREE.MeshLambertMaterial({color:col,map:m.map?(tint?tintTex(m.map,tint):m.map):null,transparent:m.transparent,opacity:m.opacity,alphaTest:m.alphaTest||0,depthWrite:m.depthWrite,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,side:m.side});
+  n.onBeforeCompile=sh=>{ sh.uniforms.capOn=CAP; sh.uniforms.capCol=CAPC;
+    sh.fragmentShader='uniform float capOn; uniform vec3 capCol;\n'+sh.fragmentShader.replace(/}\s*$/,'  if(capOn>0.5&&!gl_FrontFacing) gl_FragColor=vec4(capCol,1.0);\n}'); };
+  n.name=m.name; suCache.set(m,n); return n;
+}
+function setModel(obj,name,fmtLabel,opts={}){
+  suCache.clear();
+  disposeModel(); clearMeasures(true); tween=null;
+  S.model=obj; modelRoot.add(obj); obj.updateMatrixWorld(true);
+  S.meshes=[]; const geos=new Set(); let tris=0;
+  S.suLines=[];
+  obj.traverse(o=>{
+    if(o.isLine){ o.material=edgeMat; o.raycast=()=>{}; S.suLines.push(o); return; }
+    if(!o.isMesh) return;
+    S.meshes.push(o);
+    if(!geos.has(o.geometry)){ geos.add(o.geometry); const g=o.geometry; tris+=(g.index?g.index.count:(g.attributes.position?g.attributes.position.count:0))/3; }
+    if(Array.isArray(o.material)) o.material=o.material.map(suMat); else o.material=suMat(o.material);
+    (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{ if(!m.userData.base){ if(!opts.skp) m.side=THREE.DoubleSide; m.userData.base={t:m.transparent,o:m.opacity,d:m.depthWrite}; } });
+  });
+  S.bbox.setFromObject(obj);
+  // units
+  const size=S.bbox.getSize(new THREE.Vector3()), maxDim=Math.max(size.x,size.y,size.z);
+  S.unit = opts.unit || (fmtLabel==='OBJ' && maxDim>300 ? 0.001 : 1);
+  syncUnitSeg();
+  // groups: top-level objects, bundled by name prefix
+  const tops=topNodes(obj);
+  S.layers=tops.map((n,i)=>({key:String(i),name:displayName(n)||`객체 ${i+1}`,node:n,off:false}));
+  const gm=new Map();
+  S.layers.forEach(l=>{ const m=l.name.match(/^([^_\-\s.]+)[_\-\s.]/); const p=m?m[1]:l.name; if(!gm.has(p)) gm.set(p,[]); gm.get(p).push(l); });
+  S.groups=[...gm.entries()].map(([prefix,items])=>({prefix,items,open:false}));
+  // SketchUp tags (only for .skp)
+  S.tags=[]; S.hiddenTags=new Set();
+  if(opts.tags&&opts.tags.length){
+    const by=new Map();
+    opts.tags.forEach(t=>{ if(!isUntagged(t.name)) by.set(t.name,{name:t.name,count:t.count,nodes:[]}); });
+    obj.traverse(o=>{ const t=o.userData&&o.userData.tag; if(t!=null&&by.has(t)) by.get(t).nodes.push(o); });
+    S.tags=[...by.values()].filter(t=>t.nodes.length).sort((a,b)=>a.name.localeCompare(b.name,'ko'));
+    opts.tags.forEach(t=>{ if(t.hidden&&by.has(t.name)) S.hiddenTags.add(t.name); });
+  }
+  S.layerMode=S.tags.length?'tags':'groups';
+  refreshVisibility();
+  S.focus=computeFocusBox();
+  // edges, built once per shared geometry
+  S.edges = S.suLines.length>0 || tris < 1500000;
+  if(S.edges) buildEdges(); else { hideEdges(); toast('면이 많아 모서리선을 껐어요. 표시 메뉴에서 켤 수 있어요.'); }
+  // header
+  const fs=S.focus.getSize(new THREE.Vector3()).multiplyScalar(S.unit*1000);
+  $('#fileName').textContent=name;
+  $('#fileMeta').textContent=opts.meta || `${fmtLabel}, 객체 ${S.layers.length}개, ${fmt(fs.x)} × ${fmt(fs.z)} × 높이 ${fmt(fs.y)} mm`;
+  // section
+  if(opts.planCut) setSectionHeight(1.2);
+  else { S.sect={on:false,axis:'y',t:0.5,flip:false}; applySection(); }
+  S.xray=false; applyXray();
+  renderLayers();
+  loadViews();
+  S.scenes=opts.scenes||[]; S.sections=opts.sections||[]; S.scenePlanes=[]; S.stdView=null; renderSceneBar();
+  S.units=opts.units||null; colPrev=null; S.dims=(opts.dims||[]).map(prepDim).filter(Boolean); dimPend=true;
+  buildAxes(Math.max(S.bbox.getBoundingSphere(new THREE.Sphere()).radius*3,5)); axes.visible=S.axesOn;
+  if(typeof syncDrawer==='function') syncDrawer();
+  if(opts.camera&&opts.camera.eye){ setSuCamera(opts.camera,false); setTimeout(()=>autoNav(opts.camera)); }
+  else fitView('iso',false);
+  markDirty();
+}
+/* ---------- SketchUp dimensions (from the file) ---------- */
+function prepDim(d){
+  if(!d||!d.a||!d.b) return null;
+  const a=suPt(d.a), b=suPt(d.b); if(a.distanceTo(b)<1e-6) return null;
+  // SketchUp linear dimension: measured along its axis (d.normal), offset inside its plane (d.planeX = plane normal)
+  let u=d.normal?suDir(d.normal):b.clone().sub(a).normalize();
+  const n=d.planeX?suDir(d.planeX):new THREE.Vector3(0,1,0);
+  let v=new THREE.Vector3().crossVectors(n,u); if(v.lengthSq()<1e-8) v=new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),u); if(v.lengthSq()<1e-8) v.set(1,0,0); v.normalize();
+  const L=b.clone().sub(a).dot(u); if(Math.abs(L)<1e-6) return null;
+  const s=a.clone().addScaledVector(v,(d.offset||0)*IN), e=s.clone().addScaledVector(u,L);
+  const mm=Math.abs(L)*1000; const U=S.units||{};
+  const num=U.precision>0?mm.toFixed(U.precision):String(Math.round(mm));
+  const txt=(d.text&&d.text.trim()&&!/<>/.test(d.text))?d.text:(U.suppressUnits?num:`${num} mm`);
+  return {a,b,s,e,m:s.clone().lerp(e,0.5),txt,tag:d.tag||'',tagHidden:!!d.tagHidden,vis:true};
+}
+/* a dimension is hidden when model geometry sits in front of its middle (SketchUp draws them in the scene, not on top) */
+let dimT=0, dimPend=true;
+function updateDimVis(){
+  if(!S.dims.length) return;
+  const r=new THREE.Raycaster(), ndc=new THREE.Vector3();
+  S.dims.forEach(d=>{
+    if(isClipped(d.m)){ d.vis=false; return; }
+    ndc.copy(d.m).project(camera); if(ndc.z<-1||ndc.z>1||Math.abs(ndc.x)>1.2||Math.abs(ndc.y)>1.2){ d.vis=false; return; }
+    r.setFromCamera(new THREE.Vector2(ndc.x,ndc.y),camera);
+    const t=r.ray.origin.distanceTo(d.m);
+    const h=r.intersectObjects(S.meshes,false).find(x=>isShown(x.object)&&!isClipped(x.point));
+    d.vis=!h||h.distance>t-0.01;
+  });
+  markDirty();
+}
+/* ---------- SketchUp scenes (from the file) ---------- */
+const IN=0.0254;
+const suPt=a=>new THREE.Vector3(a[0]*IN,a[2]*IN,-a[1]*IN);
+const suDir=a=>new THREE.Vector3(a[0],a[2],-a[1]).normalize();
+function setSuCamera(c,animate){
+  cam2d=(c.cam2d&&c.cam2d.on)?c.cam2d:null;
+  const eye=suPt(c.eye), tgt=suPt(c.target), up=c.up?suDir(c.up):new THREE.Vector3(0,1,0);
+  const dir=tgt.clone().sub(eye); const dist=dir.length()||1; dir.normalize();
+  // orbit keeps world-up; for straight-down/up views nudge the eye so the file's "up" stays up on screen
+  if(Math.abs(dir.y)>0.999){ const u=up.clone(); u.y=0; if(u.lengthSq()<1e-6) u.set(0,0,-1); u.normalize(); eye.addScaledVector(u,-dist*1e-4); }
+  const all=S.bbox.getBoundingSphere(new THREE.Sphere()).radius;
+  tween=null;
+  if(c.parallel&&c.orthoHeight>0){
+    orthoH=c.orthoHeight*IN; ortho.zoom=1; sizeOrtho();
+    ortho.near=-all*4; ortho.far=all*8+dist; ortho.updateProjectionMatrix();
+    useCam(ortho); camera.position.copy(eye); controls.target.copy(tgt); controls.update();
+  }else{
+    const wasP=camera===persp;
+    useCam(persp); persp.fov=c.fov||35; persp.near=0.02; persp.far=Math.max(all*8,dist*4,100); persp.updateProjectionMatrix();
+    if(animate&&wasP) moveCam(eye,tgt,true); else { camera.position.copy(eye); controls.target.copy(tgt); controls.update(); }
+  }
+  controls.maxDistance=Math.max(dist,all)*10;
+  markDirty();
+}
+function applyScene(i){
+  S.stdView=null;
+  const sc=S.scenes[i]; if(!sc) return;
+  closePops();
+  // scene's active section planes (model-level ones; cuts inside components are not shown yet)
+  const byId=new Map(S.sections.map(x=>[x.id,x]));
+  S.scenePlanes=(sc.sectionIds||[]).map(id=>byId.get(id)).filter(x=>x&&x.root).map(x=>{
+    const [a,b,c,d]=x.plane; return new THREE.Plane(new THREE.Vector3(a,c,-b),d*IN-0.006); }); // faces lying on the cut are removed, as in SketchUp
+  if(sc.useFlags&32){ S.hiddenTags=new Set((sc.hiddenTags||[]).filter(n=>S.tags.some(t=>t.name===n))); refreshVisibility(); renderLayers(); }
+  S.sect.on=false; applySection();
+  setSuCamera(sc,true);
+  markScene(i);
+  autoNav(sc);
+}
+/* inside the rooms (perspective, eye inside the model) one finger looks around; outside it orbits */
+function autoNav(c){ if(typeof setNav!=='function') return; const e=suPt(c.eye); const inside=!c.parallel&&S.bbox&&S.bbox.containsPoint(e); setNav(inside?'look':'orbit'); }
+function markScene(i){ dimPend=true; dimT=performance.now(); S.sceneIdx=i; $$('#scenebar button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i)); }
+function renderSceneBar(){
+  const bar=$('#scenebar'); bar.innerHTML='';
+  bar.hidden=true;
+  const ds=$('#dScenes'); ds.innerHTML='';
+  S.scenes.forEach((sc,i)=>{ const b=document.createElement('button'); b.type='button'; b.className='dr'; b.setAttribute('aria-checked','false'); b.innerHTML='<span class="lb"></span>'+'<svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg>'; b.querySelector('.lb').textContent=sc.name||`장면 ${i+1}`; b.onclick=()=>{ stopPlay(); applyScene(i); syncDrawer(); }; ds.appendChild(b); });
+  S.scenes.forEach((sc,i)=>{ const b=document.createElement('button'); b.type='button'; b.setAttribute('role','tab'); b.textContent=sc.name||`장면 ${i+1}`; b.onclick=()=>applyScene(i); bar.appendChild(b); });
+}
+/* The main cluster of objects: spare furniture parked far from the plan should not shrink the view. */
+function computeFocusBox(){
+  const boxes=S.layers.map(l=>new THREE.Box3().setFromObject(l.node)).filter(b=>!b.isEmpty());
+  if(boxes.length<2||boxes.length>3000) return S.bbox.clone();
+  const gap=1.5/S.unit, n=boxes.length, par=boxes.map((_,i)=>i);
+  const find=i=>{ while(par[i]!==i){ par[i]=par[par[i]]; i=par[i]; } return i; };
+  const grown=boxes.map(b=>b.clone().expandByScalar(gap));
+  for(let i=0;i<n;i++) for(let j=i+1;j<n;j++) if(grown[i].intersectsBox(boxes[j])){ const a=find(i),b=find(j); if(a!==b) par[a]=b; }
+  const cl=new Map(); boxes.forEach((b,i)=>{ const r=find(i); if(!cl.has(r)) cl.set(r,new THREE.Box3()); cl.get(r).union(b); });
+  let best=null,bestA=-1;
+  cl.forEach(b=>{ const s=b.getSize(new THREE.Vector3()), a=Math.max(s.x,1e-6)*Math.max(s.z,1e-6); if(a>bestA){bestA=a;best=b;} });
+  return best||S.bbox.clone();
+}
+function buildEdges(){
+  if(S.suLines&&S.suLines.length){ S.suLines.forEach(l=>l.visible=true); $('#edgeState').textContent='켜짐'; markDirty(); return; }
+  S.meshes.forEach(m=>{
+    if(m.userData.edges){ m.userData.edges.visible=true; return; }
+    try{
+      let g=edgeCache.get(m.geometry);
+      if(!g){ g=new THREE.EdgesGeometry(m.geometry,20); edgeCache.set(m.geometry,g); }
+      const e=new THREE.LineSegments(g,edgeMat); e.raycast=()=>{}; m.add(e); m.userData.edges=e;
+    }catch(err){}
+  });
+  $('#edgeState').textContent='켜짐'; markDirty();
+}
+function hideEdges(){ (S.suLines||[]).forEach(l=>l.visible=false); S.meshes.forEach(m=>{ if(m.userData.edges) m.userData.edges.visible=false; }); $('#edgeState').textContent='꺼짐'; markDirty(); }
+function applyXray(){
+  S.meshes.forEach(o=>(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{
+    const b=m.userData.base||{t:false,o:1,d:true};
+    if(S.xray){ m.transparent=true; m.opacity=Math.min(b.o,0.32); m.depthWrite=false; }
+    else { m.transparent=b.t; m.opacity=b.o; m.depthWrite=b.d; }
+    m.needsUpdate=true;
+  }));
+  $('#xrayState').textContent=S.xray?'켜짐':'꺼짐'; markDirty();
+}
+
+/* ---------- sample model ---------- */
+function buildSample(){
+  const root=new THREE.Group(); root.name='예시';
+  const mat=(c,extra={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.85,metalness:0},extra));
+  const box=(w,h,d,x,y,z,m)=>{const g=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);g.position.set(x+w/2,y+h/2,z+d/2);return g};
+  const grp=(name,...ms)=>{const g=new THREE.Group();g.name=name;ms.forEach(m=>g.add(m));root.add(g);return g};
+  const W=5.4,D=4.2,H=2.4,T=0.12, x0=-W/2, z0=-D/2;
+  const wallM=mat(0xf1efea), floorM=mat(0xc49a6c), wood=mat(0xe6e0d4), sofaM=mat(0x5e6e7a), tableM=mat(0x7f5537), baseM=mat(0xf7f6f2), lampM=mat(0xfff2c2,{emissive:0x8a7a40});
+  grp('바닥_강마루', box(W,0.02,D,x0,-0.02,z0,floorM));
+  grp('벽체_뒷벽', box(1.2,H,T,x0,0,z0-T,wallM), box(0.9,H-2.1,T,x0+1.2,2.1,z0-T,wallM), box(W-2.1,H,T,x0+2.1,0,z0-T,wallM));
+  grp('벽체_좌측벽', box(T,H,D+T,x0-T,0,z0-T,wallM));
+  const cx=0.6, cw=1.8, cd=0.6, ch=2.3;
+  const doors=[0,1,2].map(i=>box(cw/3-0.004,ch-0.02,0.018,cx+i*cw/3+0.002,0.01,z0+cd-0.018,wood));
+  grp('목공_붙박이장', box(cw,ch,cd-0.02,cx,0,z0,mat(0xd9d2c3)), ...doors);
+  grp('목공_걸레받이', box(W,0.08,0.012,x0,0,z0,baseM), box(0.012,0.08,D,x0,0,z0,baseM));
+  grp('가구_소파', box(0.9,0.42,2.2,x0+0.08,0,-0.6,sofaM), box(0.22,0.4,2.2,x0+0.08,0.42,-0.6,sofaM), box(0.9,0.22,0.2,x0+0.08,0.42,-0.6,sofaM), box(0.9,0.22,0.2,x0+0.08,0.42,1.4,sofaM));
+  grp('가구_테이블', box(1.0,0.04,0.6,-1.4,0.36,0.2,tableM), box(0.9,0.32,0.5,-1.35,0.04,0.25,mat(0x5a3b26)));
+  const lamps=[[-1.2,-0.8],[1.2,-0.8],[-1.2,1.0],[1.2,1.0]].map(([x,z])=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,0.03,24),lampM);m.position.set(x,H-0.015,z);return m});
+  grp('전기_매입등', ...lamps);
+  return root;
+}
+function openSample(){
+  S.fileKey='sample'; S.viewKey='sample';
+  setModel(buildSample(),'예시 모델 (거실 단면)','예시');
+}
+
+/* ---------- layers: SketchUp tags or name groups ---------- */
+function refreshVisibility(){
+  dimPend=true;
+  const off=new Set();
+  S.tags.forEach(t=>{ if(S.hiddenTags.has(t.name)) t.nodes.forEach(o=>off.add(o)); });
+  S.layers.forEach(l=>{ if(l.off) off.add(l.node); });
+  S.tags.forEach(t=>t.nodes.forEach(o=>{ o.visible=!off.has(o); }));
+  S.layers.forEach(l=>{ l.node.visible=!off.has(l.node); });
+  markDirty();
+}
+const chev='<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
+function renderLayers(){
+  const el=$('#layerList'); el.innerHTML='';
+  $('#layerMode').hidden=!S.tags.length;
+  $$('#layerMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===S.layerMode));
+  $('#layerNote').innerHTML = S.layerMode==='tags'
+    ? '스케치업에서 지정한 <b>태그</b>예요. 끄면 그 태그의 부품이 숨겨지고, 스케치업에서 숨겨 둔 태그는 꺼진 채로 열려요.'
+    : '그룹 이름 앞부분(예: <b>목공</b>_붙박이장)으로 공정이 묶여요.';
+  if(S.layerMode==='tags') renderTagRows(el); else renderGroupRows(el);
+  $('#cntLayers').textContent=S.layerMode==='tags'?S.tags.length:S.layers.length;
+}
+function renderTagRows(el){
+  S.tags.forEach((t,i)=>{
+    const row=document.createElement('div'); row.className='lrow lg';
+    row.innerHTML=`<label><input type="checkbox" id="tg-${i}"><span></span></label><span class="count" title="부품 수">${t.count}</span>`;
+    row.querySelector('label span').textContent=t.name;
+    const cb=row.querySelector('input'); cb.checked=!S.hiddenTags.has(t.name);
+    cb.addEventListener('change',()=>{ if(cb.checked) S.hiddenTags.delete(t.name); else S.hiddenTags.add(t.name); refreshVisibility(); });
+    el.appendChild(row);
+  });
+}
+function renderGroupRows(el){
+  S.groups.forEach((g,gi)=>{
+    const wrap=document.createElement('div'); wrap.className='lg';
+    const vis=g.items.filter(l=>!l.off).length;
+    const row=document.createElement('div'); row.className='lrow';
+    row.innerHTML=`<label><input type="checkbox" id="lg-${gi}"><span></span></label><span class="count">${g.items.length>1?g.items.length:''}</span>`;
+    row.querySelector('label span').textContent=g.items.length>1?g.prefix:g.items[0].name;
+    const cb=row.querySelector('input'); cb.checked=vis===g.items.length; cb.indeterminate=vis>0&&vis<g.items.length;
+    cb.addEventListener('change',()=>{ g.items.forEach(l=>l.off=!cb.checked); refreshVisibility(); renderLayers(); });
+    wrap.appendChild(row);
+    if(g.items.length>1){
+      const b=document.createElement('button'); b.className='exp'; b.innerHTML=chev; b.setAttribute('aria-expanded',g.open); b.setAttribute('aria-label',`${g.prefix} 펼치기`);
+      b.addEventListener('click',()=>{g.open=!g.open;renderLayers()}); row.appendChild(b);
+      if(g.open){
+        const kids=document.createElement('div'); kids.className='lkids';
+        g.items.forEach(l=>{
+          const r=document.createElement('div'); r.className='lrow';
+          r.innerHTML=`<label><input type="checkbox" id="ll-${l.key}"><span></span></label>`;
+          r.querySelector('label span').textContent=l.name;
+          const c=r.querySelector('input'); c.checked=!l.off;
+          c.addEventListener('change',()=>{ l.off=!c.checked; refreshVisibility(); renderLayers(); });
+          kids.appendChild(r);
+        });
+        wrap.appendChild(kids);
+      }
+    }
+    el.appendChild(wrap);
+  });
+}
+$$('#layerMode button').forEach(b=>b.addEventListener('click',()=>{ S.layerMode=b.dataset.mode; renderLayers(); }));
+function setAll(on){
+  if(S.layerMode==='tags'){ S.hiddenTags=on?new Set():new Set(S.tags.map(t=>t.name)); }
+  else S.layers.forEach(l=>l.off=!on);
+  refreshVisibility(); renderLayers();
+}
+$('#allOn').onclick=()=>setAll(true);
+$('#allOff').onclick=()=>setAll(false);
+
+/* ---------- camera ---------- */
+const VIEWS={iso:[1,0.85,1.15],top:[0,1,0.0001],bottom:[0,-1,0.0001],front:[0,0,1],back:[0,0,-1],left:[-1,0,0],right:[1,0,0]};
+let tween=null;
+function visibleBox(){
+  const b=new THREE.Box3(); let any=false;
+  S.meshes.forEach(m=>{ if(isShown(m)){ b.expandByObject(m); any=true; } });
+  return any?b:S.bbox.clone();
+}
+function fitView(name,animate=true,box){
+  useCam(persp); camera.fov=45; markScene(-1);
+  box=box||(S.focus&&!S.focus.isEmpty()?S.focus:visibleBox());
+  const c=box.getCenter(new THREE.Vector3()); const r=Math.max(box.getBoundingSphere(new THREE.Sphere()).radius,0.05);
+  const dir=new THREE.Vector3(...(VIEWS[name]||VIEWS.iso)).normalize();
+  const fov=camera.fov*Math.PI/180, fitFov=camera.aspect<1?2*Math.atan(Math.tan(fov/2)*camera.aspect):fov;
+  const dist=r/Math.sin(fitFov/2)*1.05;
+  const all=S.bbox.getBoundingSphere(new THREE.Sphere()).radius;
+  camera.near=Math.max(dist/2000,0.002); camera.far=Math.max(dist,all)*60; camera.updateProjectionMatrix();
+  controls.maxDistance=Math.max(dist,all)*10;
+  moveCam(c.clone().add(dir.multiplyScalar(dist)),c,animate);
+}
+function moveCam(pos,target,animate=true){
+  if(!animate||reduce){ tween=null; camera.position.copy(pos); controls.target.copy(target); controls.update(); markDirty(); return; }
+  tween={p0:camera.position.clone(),t0:controls.target.clone(),p1:pos.clone(),t1:target.clone(),s:performance.now(),d:480};
+}
+function stepTween(now){
+  if(!tween) return false;
+  const k=Math.min((now-tween.s)/tween.d,1), e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+  camera.position.lerpVectors(tween.p0,tween.p1,e); controls.target.lerpVectors(tween.t0,tween.t1,e); controls.update();
+  if(k>=1) tween=null; return true;
+}
+$('#fitBtn').onclick=()=>fitView('iso',true,visibleBox());
+
+/* ---------- section ---------- */
+function rangeBox(){ const b=S.focus&&!S.focus.isEmpty()?S.focus.clone():S.bbox.clone(); b.min.y=S.bbox.min.y; b.max.y=S.bbox.max.y; return b; }
+function floorY(){ const b=S.bbox; return (b.min.y<=0&&b.max.y>0)?0:b.min.y; }
+function sectValue(){ const a=S.sect.axis, b=rangeBox(); return b.min[a]+(b.max[a]-b.min[a])*S.sect.t; }
+function setSectionHeight(m){
+  const b=rangeBox(), y=floorY()+m/S.unit;
+  S.sect={on:true,axis:'y',flip:false,t:Math.min(1,Math.max(0,(y-b.min.y)/Math.max(b.max.y-b.min.y,1e-6)))};
+  applySection();
+}
+function applySection(){
+  const a=S.sect.axis, v=sectValue(), n=new THREE.Vector3(); n[a]=S.sect.flip?1:-1;
+  plane.normal.copy(n); plane.constant=S.sect.flip?-v:v;
+  renderer.clippingPlanes=S.cutOn?[...S.scenePlanes,...(S.sect.on?[plane]:[])]:[];
+  CAP.value=0; // SketchUp 2017 / old viewer: no section fill, the cut shows faces' grey back side
+  $('#sectDot').hidden=!S.sect.on; syncSectUI(); markDirty();
+}
+function syncSectUI(){
+  $('#sectOn').checked=S.sect.on;
+  $$('#axisSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.axis===S.sect.axis));
+  $('#sectRange').value=Math.round(S.sect.t*1000);
+  const a=S.sect.axis, v=sectValue();
+  if(a==='y'){ const mm=toMM(v-floorY()); $('#sectVal').innerHTML=`바닥 기준 <b>FL${mm<0?'−':'+'}${fmt(Math.abs(mm))}</b>`; }
+  else { const mm=toMM(v-rangeBox().min[a]); $('#sectVal').innerHTML=`${a==='x'?'왼쪽 끝에서':'뒤쪽 끝에서'} <b>${fmt(mm)}</b> mm`; }
+}
+$('#sectOn').addEventListener('change',e=>{S.sect.on=e.target.checked;applySection()});
+$$('#axisSeg button').forEach(b=>b.addEventListener('click',()=>{S.sect.axis=b.dataset.axis;S.sect.on=true;applySection()}));
+$('#sectRange').addEventListener('input',e=>{S.sect.t=e.target.value/1000;S.sect.on=true;applySection()});
+$('#sectFlip').addEventListener('click',()=>{S.sect.flip=!S.sect.flip;S.sect.on=true;applySection()});
+function isClipped(p){ return S.cutOn && ((S.sect.on && plane.distanceToPoint(p)<0) || S.scenePlanes.some(q=>q.distanceToPoint(p)<0)); }
+
+/* ---------- picking & measuring ---------- */
+const ray=new THREE.Raycaster();
+function isShown(o){ while(o){ if(!o.visible) return false; o=o.parent; } return true; }
+/* SketchUp-style inference: endpoint > midpoint > on edge > on face (colours as in SketchUp) */
+const SNAP={end:{c:'#1fa53a',t:'끝점'},mid:{c:'#14a5c8',t:'중간점'},edge:{c:'#d62828',t:'가장자리'},face:{c:'#2b55d0',t:'면 위'}};
+function pick(cx,cy){
+  const r=canvas.getBoundingClientRect(); const x=cx-r.left, y=cy-r.top;
+  ray.setFromCamera(new THREE.Vector2(x/r.width*2-1,-(y/r.height)*2+1),camera);
+  const hits=ray.intersectObjects(S.meshes,false).filter(h=>isShown(h.object)&&!isClipped(h.point));
+  if(!hits.length) return null;
+  const h=hits[0]; const hp=h.point.clone();
+  const R=window.matchMedia('(pointer:coarse)').matches?26:14;  // snap radius in screen px
+  const scr=v=>{ const s=v.clone().project(camera); return [(s.x+1)/2*r.width,(1-s.y)/2*r.height,s.z]; };
+  // world size of one pixel at the hit depth, to pre-filter edges
+  const depth=camera.isOrthographicCamera?0:hp.distanceTo(camera.position);
+  const wpp=camera.isOrthographicCamera?(camera.top-camera.bottom)/camera.zoom/r.height:2*depth*Math.tan(camera.fov*Math.PI/360)/r.height;
+  const near=R*wpp*2.5;
+  let best=null; const consider=(v,kind,rank)=>{ if(isClipped(v)) return; const [sx,sy,sz]=scr(v); if(sz<-1||sz>1) return; const d=Math.hypot(sx-x,sy-y); if(d>R) return; const score=d+rank*R*0.35; if(!best||score<best.score) best={score,point:v.clone(),kind}; };
+  // SketchUp edges that pass under the finger (3D test against the touch ray, not the screen),
+  // and only those not hidden behind the surface that was touched
+  const tol=Math.max(0.01,R*wpp*0.5), lr=new THREE.Raycaster(); lr.ray.copy(ray.ray); lr.params.Line={threshold:R*wpp};
+  lr.near=camera.isOrthographicCamera?-1e6:0;
+  const lines=(S.suLines||[]).filter(l=>isShown(l));
+  const lh=lr.intersectObjects(lines,false).filter(q=>q.distance<=h.distance+tol);
+  const A=new THREE.Vector3(), B=new THREE.Vector3(), M=new THREE.Vector3();
+  const seen=new Set();
+  lh.slice(0,40).forEach(q=>{
+    const key=q.object.id+':'+q.index; if(seen.has(key)) return; seen.add(key);
+    const pa=q.object.geometry.attributes.position, mw=q.object.matrixWorld;
+    A.fromBufferAttribute(pa,q.index).applyMatrix4(mw); B.fromBufferAttribute(pa,q.index+1).applyMatrix4(mw);
+    const on=q.pointOnLine.clone(); const lim=R*wpp*3;
+    if(A.distanceTo(on)<lim) consider(A,'end',0);
+    if(B.distanceTo(on)<lim) consider(B,'end',0);
+    M.copy(A).add(B).multiplyScalar(0.5); if(M.distanceTo(on)<lim) consider(M,'mid',1);
+    consider(on,'edge',2);
+  });
+  if(!best && h.face){ // models without SketchUp edges: fall back to triangle corners
+    const pos=h.object.geometry.attributes.position;
+    [h.face.a,h.face.b,h.face.c].forEach(i=>{ const v=new THREE.Vector3().fromBufferAttribute(pos,i).applyMatrix4(h.object.matrixWorld); consider(v,'end',0); });
+  }
+  if(!best) best={point:hp,kind:'face'};
+  return {point:best.point,snapped:best.kind!=='face',kind:best.kind,object:h.object};
+}
+function partLabel(o){
+  if(!S.tags.length){
+    const tops=new Set(S.layers.map(l=>l.node)); let m=o; while(m&&!tops.has(m)) m=m.parent;
+    if(m) return S.layers.find(l=>l.node===m).name;
+  }
+  let n=o, name='', fallback='', tag='';
+  while(n&&n!==S.model){
+    const ud=n.userData||{};
+    if(!name&&ud.name&&!ud.gen) name=ud.name;
+    if(!fallback&&(ud.name||n.name)) fallback=ud.name||n.name;
+    if(!tag&&ud.tag&&!isUntagged(ud.tag)) tag=ud.tag;
+    n=n.parent;
+  }
+  return (name||fallback||'이름 없는 부품')+(tag?` (${tag})`:'');
+}
+let mid=0;
+function addMeasure(a,b){ S.measures.push({id:++mid,a:a.clone(),b:b.clone()}); renderMeasures(); markDirty(); }
+function clearMeasures(silent){ S.measures=[]; S.pending=null; S.snapMark=null; renderMeasures(); if(!silent) markDirty(); }
+function renderMeasures(){
+  const el=$('#measureList'); el.innerHTML='';
+  if(!S.measures.length){ el.innerHTML='<div class="empty">아직 잰 치수가 없어요. 왼쪽 <b>줄자</b>를 누른 뒤 모델 위의 두 점을 차례로 탭하세요.</div>'; }
+  S.measures.forEach((m,i)=>{
+    const d=m.b.clone().sub(m.a);
+    const it=document.createElement('div'); it.className='mitem';
+    it.innerHTML=`<span class="idx">${i+1}</span><span class="tot">${fmt(toMM(d.length()))}<small>mm</small></span>
+      <span class="axes">좌우 ${fmt(Math.abs(toMM(d.x)))}  높이 ${fmt(Math.abs(toMM(d.y)))}  앞뒤 ${fmt(Math.abs(toMM(d.z)))}</span>
+      <button class="x" aria-label="${i+1}번 측정 지우기">✕</button>`;
+    it.querySelector('.x').onclick=()=>{S.measures=S.measures.filter(x=>x!==m);renderMeasures();markDirty()};
+    el.appendChild(it);
+  });
+  $('#cntMeasures').textContent=S.measures.length||'';
+}
+$('#clearM').onclick=()=>clearMeasures();
+
+function onTap(x,y){
+  const p=pick(x,y);
+  if(S.tool==='measure'){
+    if(!p){ toast('모델 위를 탭해 주세요.',1600); return; }
+    S.snapMark={point:p.point.clone(),kind:p.kind,t:performance.now()};
+    if(!S.pending){ S.pending=p.point; hint(`${SNAP[p.kind].t}에 찍었어요. 두 번째 점을 탭하세요`); }
+    else { addMeasure(S.pending,p.point); S.pending=null; hint(`${SNAP[p.kind].t}에 찍었어요. 다음 치수의 첫 점을 탭하세요`); const last=S.measures[S.measures.length-1]; toast(`${fmt(toMM(last.b.distanceTo(last.a)))} mm`,1400); }
+    markDirty();
+  } else if(p){
+    toast(partLabel(p.object),1800);
+  }
+}
+
+/* tap detection that coexists with orbit gestures */
+const ptrs=new Set(); let tap=null;
+canvas.addEventListener('pointerdown',e=>{ ptrs.add(e.pointerId); tap = ptrs.size===1 ? {x:e.clientX,y:e.clientY,t:performance.now()} : null; closePops(); });
+canvas.addEventListener('pointerup',e=>{
+  ptrs.delete(e.pointerId);
+  if(tap && ptrs.size===0 && Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<8 && performance.now()-tap.t<600) onTap(e.clientX,e.clientY);
+  if(ptrs.size===0) tap=null;
+});
+canvas.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);tap=null});
+
+/* ---------- overlay drawing ---------- */
+function proj(v,w,h){ const p=v.clone().project(camera); return {x:(p.x+1)/2*w,y:(1-p.y)/2*h,ok:p.z>-1&&p.z<1}; }
+function drawOverlay(){
+  const w=stage.clientWidth,h=stage.clientHeight;
+  const showD=S.dimsOn&&S.dims.length;
+  if(!S.measures.length&&!S.pending&&!showD&&!S.snapMark){ if(ov.innerHTML) { ov.innerHTML=''; labelsEl.innerHTML=''; } return; }
+  const cs=getComputedStyle(document.documentElement), accent=cs.getPropertyValue('--accent').trim(), surf=cs.getPropertyValue('--surface').trim();
+  let svg='', html='';
+  if(showD) S.dims.forEach(d=>{
+    if(S.tags.some(t=>t.name===d.tag)?S.hiddenTags.has(d.tag):d.tagHidden) return;
+    if(!d.vis) return;
+    const a=proj(d.a,w,h), b=proj(d.b,w,h), p=proj(d.s,w,h), q=proj(d.e,w,h); if(!p.ok||!q.ok) return;
+    const C='#2b2bd0';
+    let dx=q.x-p.x, dy=q.y-p.y; const len=Math.hypot(dx,dy); if(len<2) return; dx/=len; dy/=len;
+    const A=Math.min(9,len/3), W=A*0.32;
+    const head=(x,y,sx,sy)=>`<path d="M${x} ${y}L${x+sx*A-sy*W} ${y+sy*A+sx*W}L${x+sx*A+sy*W} ${y+sy*A-sx*W}Z" fill="${C}"/>`;
+    svg+=`<path d="M${a.x} ${a.y}L${p.x} ${p.y}M${b.x} ${b.y}L${q.x} ${q.y}M${p.x} ${p.y}L${q.x} ${q.y}" stroke="${C}" stroke-width="1" fill="none"/>`+head(p.x,p.y,dx,dy)+head(q.x,q.y,-dx,-dy);
+    let ang=Math.atan2(dy,dx)*180/Math.PI; if(ang>90) ang-=180; if(ang<=-90) ang+=180;
+    const rad=ang*Math.PI/180, ox=Math.sin(rad)*9, oy=-Math.cos(rad)*9, mx=(p.x+q.x)/2+ox, my=(p.y+q.y)/2+oy;
+    svg+=`<text x="${mx}" y="${my}" transform="rotate(${ang} ${mx} ${my})" text-anchor="middle" dominant-baseline="central" font-size="13" font-family="Arial,sans-serif" fill="${C}">${d.txt.replace(/[<>&]/g,'')}</text>`;
+  });
+  S.measures.forEach((m,i)=>{
+    const a=proj(m.a,w,h), b=proj(m.b,w,h); if(!a.ok||!b.ok) return;
+    svg+=`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${surf}" stroke-width="6" stroke-linecap="round" opacity=".85"/>`+
+         `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${accent}" stroke-width="2.5" stroke-linecap="round"/>`+
+         `<circle cx="${a.x}" cy="${a.y}" r="5" fill="${accent}" stroke="${surf}" stroke-width="2"/>`+
+         `<circle cx="${b.x}" cy="${b.y}" r="5" fill="${accent}" stroke="${surf}" stroke-width="2"/>`;
+    html+=`<div class="mlabel" style="left:${(a.x+b.x)/2}px;top:${(a.y+b.y)/2}px">${fmt(toMM(m.a.distanceTo(m.b)))}<small>mm</small></div>`;
+  });
+  if(S.snapMark&&S.tool==='measure'){ const q=proj(S.snapMark.point,w,h), c=SNAP[S.snapMark.kind].c; if(q.ok) svg+= S.snapMark.kind==='end'?`<circle cx="${q.x}" cy="${q.y}" r="7" fill="${c}" stroke="#fff" stroke-width="1.5"/>`:S.snapMark.kind==='mid'?`<circle cx="${q.x}" cy="${q.y}" r="6.5" fill="${c}" stroke="#fff" stroke-width="1.5"/>`:S.snapMark.kind==='edge'?`<rect x="${q.x-5}" y="${q.y-5}" width="10" height="10" fill="${c}" stroke="#fff" stroke-width="1.5"/>`:`<path d="M${q.x} ${q.y-7}L${q.x+7} ${q.y}L${q.x} ${q.y+7}L${q.x-7} ${q.y}Z" fill="${c}" stroke="#fff" stroke-width="1.5"/>`; }
+  if(S.pending){ const p=proj(S.pending,w,h); if(p.ok) svg+=`<circle cx="${p.x}" cy="${p.y}" r="9" fill="none" stroke="${accent}" stroke-width="2.5"/><circle cx="${p.x}" cy="${p.y}" r="3.5" fill="${accent}"/>`; }
+  ov.innerHTML=svg; labelsEl.innerHTML=html;
+}
+
+/* ---------- tools & popovers ---------- */
+function setTool(t){
+  S.tool=t; if(typeof syncDrawer==='function') setTimeout(syncDrawer);
+  $$('.tool[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));
+  $('#sectbar').hidden=t!=='section';
+  if(t!=='measure') S.pending=null;
+  if(t==='measure') hint('잴 두 점을 차례로 탭하세요. 끝점, 중간점에 자동으로 붙어요');
+  else if(t==='section'){ hint(null); if(!S.sect.on){S.sect.on=true;applySection();} }
+  else hint(null);
+  if(t==='measure'&&window.innerWidth>760) showTab('measures');
+  markDirty();
+}
+$$('.tool[data-tool]').forEach(b=>b.addEventListener('click',()=>setTool(b.dataset.tool)));
+function closePops(){ $$('.pop').forEach(p=>p.hidden=true); $$('.tool[data-pop]').forEach(b=>b.setAttribute('aria-pressed','false')); $('#fileBtn').setAttribute('aria-expanded','false'); }
+$$('.tool[data-pop]').forEach(b=>b.addEventListener('click',()=>{
+  const p=$('#pop-'+b.dataset.pop), open=p.hidden; closePops();
+  if(open){ p.hidden=false; b.setAttribute('aria-pressed','true');
+    if(window.innerWidth>760){ const r=b.getBoundingClientRect(), sr=stage.getBoundingClientRect(); p.style.left='8px'; p.style.top=Math.max(8,Math.min(r.top-sr.top,sr.height-p.offsetHeight-8))+'px'; } else p.style.top=''; }
+}));
+$$('#pop-views [data-view]').forEach(b=>b.addEventListener('click',()=>{
+  const v=b.dataset.view; closePops();
+  if(v==='plan1200'){ setSectionHeight(1.2); fitView('top'); toast('바닥에서 1,200 mm 높이로 자른 평면이에요.'); }
+  else fitView(v);
+}));
+$('#edgeBtn').onclick=()=>{ S.edges=!S.edges; S.edges?buildEdges():hideEdges(); };
+$('#xrayBtn').onclick=()=>{ S.xray=!S.xray; applyXray(); };
+function syncUnitSeg(){ $$('#unitSeg button').forEach(b=>b.setAttribute('aria-pressed',Math.abs(+b.dataset.u-S.unit)<1e-9)); }
+$$('#unitSeg button').forEach(b=>b.addEventListener('click',()=>{ S.unit=+b.dataset.u; syncUnitSeg(); renderMeasures(); syncSectUI(); markDirty();
+  const s=S.focus.getSize(new THREE.Vector3()).multiplyScalar(S.unit*1000); toast(`모델 크기 ${fmt(s.x)} × ${fmt(s.z)} × 높이 ${fmt(s.y)} mm`); }));
+
+/* ---------- panel & tabs ---------- */
+function showTab(t){
+  $$('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
+  ['layers','measures','views'].forEach(k=>$('#pane-'+k).hidden=k!==t);
+}
+$$('.tabs button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
+const panel=$('#panel');
+function setPanel(open){ panel.classList.toggle('closed',!open); $('#panelBtn').setAttribute('aria-pressed',open); markDirty(); }
+$('#panelBtn').onclick=()=>setPanel(panel.classList.contains('closed'));
+if(window.innerWidth<=760) setPanel(false);
+
+/* ---------- saved views ---------- */
+const vkey=()=>'skpviewer:views:'+S.viewKey;
+function loadViews(){
+  let v=store.get(vkey());
+  if(!v && S.viewKey==='sample') v=sampleViews();
+  S.views=Array.isArray(v)?v:[]; renderViews();
+}
+function saveViews(){ if(!store.set(vkey(),S.views)) toast('이 브라우저에서는 장면을 기기에 저장하지 못했어요. 창을 닫으면 사라져요.'); }
+const arr=v=>[+v.x.toFixed(5),+v.y.toFixed(5),+v.z.toFixed(5)], vec=a=>new THREE.Vector3(a[0],a[1],a[2]);
+function snapshot(name,memo){
+  return {id:Date.now(),name,memo,time:new Date().toISOString(),cam:arr(camera.position),tgt:arr(controls.target),
+    sect:{...S.sect},hidden:S.layers.filter(l=>l.off).map(l=>l.key),hiddenTags:[...S.hiddenTags],
+    measures:S.measures.map(m=>[arr(m.a),arr(m.b)]),unit:S.unit};
+}
+function restore(v){
+  S.scenePlanes=[]; markScene(-1); useCam(persp);
+  const hid=v.hidden||[];
+  S.layers.forEach(l=>l.off=hid.includes(l.key));
+  if(Array.isArray(v.hiddenTags)) S.hiddenTags=new Set(v.hiddenTags.filter(n=>S.tags.some(t=>t.name===n)));
+  refreshVisibility(); renderLayers();
+  S.sect={...S.sect,...v.sect}; applySection();
+  S.measures=(v.measures||[]).map(([a,b])=>({id:++mid,a:vec(a),b:vec(b)})); S.pending=null;
+  if(v.unit){S.unit=v.unit;syncUnitSeg();} renderMeasures();
+  moveCam(vec(v.cam),vec(v.tgt));
+  if(window.innerWidth<=760) setPanel(false);
+}
+function sampleViews(){
+  return [
+    {id:1,example:true,name:'거실 전경',memo:'처음 보는 고객에게 보여줄 기본 시점.',time:'2026-10-13T09:00:00Z',cam:[3.6,3.1,4.4],tgt:[-0.2,0.9,-0.2],sect:{on:false,axis:'y',t:.5,flip:false},hidden:[],measures:[],unit:1},
+    {id:2,example:true,name:'붙박이장 깊이',memo:'문짝 포함 깊이 600 확인. 걸레받이 두께만큼 띄워서 설치.',time:'2026-10-13T09:05:00Z',cam:[3.4,1.5,-0.6],tgt:[1.4,1.0,-1.8],sect:{on:false,axis:'y',t:.5,flip:false},hidden:['5','6'],measures:[[[2.4,1.0,-1.5],[2.4,1.0,-2.1]],[[0.6,2.3,-1.5],[0.6,0,-1.5]]],unit:1}
+  ];
+}
+function renderViews(){
+  const el=$('#viewList'); el.innerHTML='';
+  if(!S.views.length) el.innerHTML='<div class="empty">저장한 장면이 없어요. 고객에게 보여줄 시점을 맞춘 뒤 <b>현재 장면 저장</b>을 누르세요.</div>';
+  S.views.forEach(v=>{
+    const c=document.createElement('div'); c.className='vcard';
+    const d=new Date(v.time); const when=isNaN(d)?'':`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    const nh=(v.hidden||[]).length+(v.hiddenTags||[]).length;
+    c.innerHTML=`<div class="t"><b></b>${v.example?'<span class="tag">예시</span>':''}</div><p class="memo"></p>
+      <div class="meta num">${when}${v.measures&&v.measures.length?`, 측정 ${v.measures.length}개`:''}${v.sect&&v.sect.on?', 단면':''}${nh?`, 숨김 ${nh}`:''}</div>
+      <div class="row"><button class="btn small primary go">이 장면 보기</button><button class="btn small ghost danger del">삭제</button></div>`;
+    c.querySelector('b').textContent=v.name; const memo=c.querySelector('.memo'); memo.textContent=v.memo||''; memo.hidden=!v.memo;
+    c.querySelector('.go').onclick=()=>restore(v);
+    const del=c.querySelector('.del'); let armed=false;
+    del.onclick=()=>{ if(!armed){armed=true;del.textContent='한 번 더 누르면 삭제';setTimeout(()=>{armed=false;del.textContent='삭제'},3000);return;}
+      S.views=S.views.filter(x=>x!==v); saveViews(); renderViews(); };
+    el.appendChild(c);
+  });
+  $('#cntViews').textContent=S.views.length||'';
+}
+$('#newView').onclick=()=>{ const f=$('#viewForm'); f.hidden=false; $('#vName').value=`장면 ${S.views.length+1}`; $('#vMemo').value=''; $('#vName').focus(); $('#vName').select(); };
+$('#vCancel').onclick=()=>$('#viewForm').hidden=true;
+$('#viewForm').addEventListener('submit',e=>{ e.preventDefault();
+  S.views.unshift(snapshot($('#vName').value.trim()||`장면 ${S.views.length+1}`,$('#vMemo').value.trim()));
+  saveViews(); renderViews(); $('#viewForm').hidden=true; toast('장면을 저장했어요.');
+});
+
+/* ---------- converted-model cache (IndexedDB) + recent list ---------- */
+const RKEY='skpviewer:recent', OKEY='skpviewer:opening', LKEY='skpviewer:last', SKEY='skpviewer:state', MAXR=4;
+let dbp=null;
+function idb(){
+  if(!dbp) dbp=new Promise((res,rej)=>{ try{ const r=indexedDB.open('skpviewer',1); r.onupgradeneeded=()=>r.result.createObjectStore('models'); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); r.onblocked=()=>rej(new Error('blocked')); }catch(e){ rej(e); } });
+  return dbp;
+}
+function idbDo(mode,fn){ return idb().then(db=>new Promise((res,rej)=>{ const tx=db.transaction('models',mode), rq=fn(tx.objectStore('models')); tx.oncomplete=()=>res(rq&&rq.result); tx.onerror=()=>rej(tx.error); tx.onabort=()=>rej(tx.error); })); }
+const cacheGet=k=>idbDo('readonly',st=>st.get(k)).catch(()=>null);
+const cachePut=(k,v)=>idbDo('readwrite',st=>st.put(v,k));
+const cacheDel=k=>idbDo('readwrite',st=>st.delete(k)).catch(()=>{});
+function recentList(){ const r=store.get(RKEY); return Array.isArray(r)?r:[]; }
+function touchRecent(key,name,size){
+  const list=[{key,name,size,at:Date.now()},...recentList().filter(r=>r.key!==key)];
+  list.slice(MAXR).forEach(r=>cacheDel(r.key));
+  store.set(RKEY,list.slice(0,MAXR));
+}
+function dropRecent(key){ store.set(RKEY,recentList().filter(r=>r.key!==key)); cacheDel(key); }
+function shortDate(t){ const d=new Date(t); return isNaN(d)?'':`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; }
+function renderRecent(){
+  const el=$('#recentList'), list=recentList(); el.innerHTML='';
+  $('#recentClear').hidden=!list.length;
+  if(!list.length){ el.innerHTML='<p class="pop-empty">아직 없어요. .skp를 한 번 열면 여기에 남아서 다음부터 바로 열려요.</p>'; return; }
+  list.forEach(r=>{
+    const b=document.createElement('button'); b.className='item'; b.innerHTML='<span></span><em class="num"></em>';
+    b.querySelector('span').textContent=r.name;
+    b.querySelector('em').textContent=`${(r.size/1e6).toFixed(1)}MB  ${shortDate(r.at)}`;
+    b.onclick=()=>{ closePops(); openCached(r); };
+    el.appendChild(b);
+  });
+}
+$('#fileBtn').addEventListener('click',()=>{
+  const p=$('#pop-recent'), open=p.hidden; closePops();
+  if(!open) return;
+  renderRecent(); p.hidden=false; $('#fileBtn').setAttribute('aria-expanded','true');
+  if(window.innerWidth>760){ const r=$('#fileBtn').getBoundingClientRect(), sr=stage.getBoundingClientRect(); p.style.left=Math.max(8,Math.min(r.left-sr.left,sr.width-p.offsetWidth-8))+'px'; p.style.top='8px'; }
+  else p.style.top='';
+});
+$('#openSample').onclick=()=>{ closePops(); openSample(); toast('예시 모델을 열었어요.'); };
+let clearArmed=false;
+$('#recentClear').onclick=()=>{
+  const em=$('#recentClear em');
+  if(!clearArmed){ clearArmed=true; em.textContent='한 번 더 누르면 삭제'; setTimeout(()=>{clearArmed=false; em.textContent='이 기기에 저장된 모델 삭제';},3000); return; }
+  recentList().forEach(r=>cacheDel(r.key)); store.del(RKEY); clearArmed=false; renderRecent(); toast('저장된 모델 기록을 지웠어요.');
+};
+
+/* ---------- .skp conversion: bundled OpenSKP in a background worker ---------- */
+let skpJob=null, skpBusy=false;
+function runSkpWorker(buf,onProgress){
+  return new Promise((resolve,reject)=>{
+    let w, ready=false, settled=false;
+    const finish=(fn,v)=>{ if(settled) return; settled=true; skpJob=null; try{ w&&w.terminate(); }catch(_){} fn(v); };
+    try{ w=new Worker(window.__skpWorkerUrl||'skp-worker.js',{type:'module'}); }
+    catch(e){ return reject(Object.assign(new Error(String(e&&e.message||e)),{kind:'noworker'})); }
+    skpJob={cancel:()=>finish(reject,Object.assign(new Error('cancelled'),{kind:'cancel'}))};
+    w.onmessage=e=>{ const m=e.data||{};
+      if(m.type==='ready'){ ready=true; w.postMessage({buf},[buf]); }
+      else if(m.type==='progress') onProgress(m.text);
+      else if(m.type==='done') finish(resolve,m);
+      else if(m.type==='error') finish(reject,Object.assign(new Error(m.message||'error'),{kind:'parse'}));
+    };
+    w.onerror=e=>{ if(e&&e.preventDefault) e.preventDefault(); finish(reject,Object.assign(new Error((e&&e.message)||'worker error'),{kind:ready?'crash':'noworker'})); };
+  });
+}
+async function runSkpMain(buf,onProgress){
+  let mod;
+  try{ mod=await import('./skp-worker.js'); }catch(e){ throw Object.assign(new Error(String(e&&e.message||e)),{kind:'lib'}); }
+  await nextFrame();
+  try{ const r=mod.convertSkp(buf,onProgress); return {glb:r.glb.buffer.slice(r.glb.byteOffset,r.glb.byteOffset+r.glb.byteLength),tags:r.tags,stats:r.stats,scenes:r.scenes,sections:r.sections,camera:r.camera,dims:r.dims,units:r.units}; }
+  catch(e){ throw Object.assign(e instanceof Error?e:new Error(String(e)),{kind:'parse'}); }
+}
+$('#ldCancel').onclick=()=>{ if(skpJob) skpJob.cancel(); };
+function skpMeta(rec){
+  const fs=S.focus.getSize(new THREE.Vector3()).multiplyScalar(1000);
+  return `SKP, 태그 ${S.tags.length}개, 부품 ${fmt((rec.stats&&rec.stats.nodes)||S.layers.length)}개, ${fmt(fs.x)} × ${fmt(fs.z)} × 높이 ${fmt(fs.y)} mm`;
+}
+function showSkpResult(rec,fileName){
+  setLoadingText('화면에 올리는 중'); $('#ldCancel').hidden=true;
+  return new Promise((resolve,reject)=>{
+    setTimeout(()=>{
+      store.set(OKEY,rec.key);
+      new THREE.GLTFLoader().parse(rec.glb,'',g=>{
+        try{
+          S.fileKey=rec.key; S.viewKey=fileName;
+          setModel(g.scene,fileName.replace(/\.[^.]+$/,''),'SKP',{unit:1,skp:true,tags:rec.tags,planCut:false,scenes:rec.scenes,sections:rec.sections,camera:rec.camera,dims:rec.dims,units:rec.units});
+          $('#fileMeta').textContent=skpMeta(rec);
+          store.del(OKEY); hideLoading(); touchRecent(rec.key,fileName,rec.size);
+          store.set(LKEY,{key:rec.key,name:fileName,size:rec.size});
+          resolve();
+        }catch(e){ store.del(OKEY); reject(Object.assign(e,{kind:'show'})); }
+      },e=>{ store.del(OKEY); reject(Object.assign(e instanceof Error?e:new Error(String(e)),{kind:'show'})); });
+    },30);
+  });
+}
+async function openSkp(file){
+  if(skpBusy){ toast('다른 파일을 여는 중이에요. 끝난 뒤 다시 열어 주세요.'); return; }
+  skpBusy=true;
+  const key=`${file.name}|${file.size}|${file.lastModified||0}`;
+  showLoading(file.name,'변환 준비 중',true);
+  try{
+    let rec=await cacheGet(key);
+    if(rec&&rec.v!==7) rec=null;
+    if(!rec){
+      if(file.size>150e6) toast('파일이 커서 오래 걸리거나 실패할 수 있어요.',5000);
+      let res;
+      try{ res=await runSkpWorker(await file.arrayBuffer(),setLoadingText); }
+      catch(e){
+        if(e.kind!=='noworker') throw e;
+        $('#ldCancel').hidden=true; setLoadingText('변환 중이에요. 끝날 때까지 화면이 잠시 멈춰요'); await nextFrame();
+        res=await runSkpMain(await file.arrayBuffer(),setLoadingText);
+      }
+      rec={key,name:file.name,size:file.size,glb:res.glb,tags:res.tags,stats:res.stats,scenes:res.scenes||[],sections:res.sections||[],camera:res.camera||null,dims:res.dims||[],units:res.units||null,v:7};
+      cachePut(key,rec).catch(e=>console.warn('cache save failed',e));
+    }
+    await showSkpResult(rec,file.name);
+    toast(`${file.name}을(를) 열었어요`,3000);
+  }catch(err){ skpFail(err); }
+  finally{ skpBusy=false; skpJob=null; }
+}
+async function openCached(r){
+  if(skpBusy) return; skpBusy=true;
+  showLoading(r.name,'저장해 둔 모델 불러오는 중',false);
+  try{
+    const rec=await cacheGet(r.key);
+    if(!rec||!rec.glb){ hideLoading(); dropRecent(r.key); toast('저장해 둔 변환 결과가 없어요. 파일을 다시 열어 주세요.',5000); return; }
+    await showSkpResult(rec,r.name);
+  }catch(err){ skpFail(err); }
+  finally{ skpBusy=false; }
+}
+function skpFail(err){
+  hideLoading(); console.error(err);
+  const k=err&&err.kind, msg=String((err&&err.message)||err||'').replace(/\s+/g,' ');
+  if(k==='cancel') return toast('열기를 취소했어요.');
+  if(k==='lib') return toast('변환 도구를 불러오지 못했어요. 새로고침한 뒤 다시 열어 주세요.',7000);
+  if(k==='crash'||/out of memory|allocation failed|array buffer allocation/i.test(msg))
+    return toast('모델이 커서 태블릿 메모리가 부족했어요. 다른 앱을 닫고 다시 열거나, PC에서 .dae로 내보내 열어 주세요.',9000);
+  if(k==='parse') return toast(`이 .skp 파일은 해석하지 못했어요. PC에서 .dae로 내보내 열어 주세요. (오류: ${msg.slice(0,100)})`,12000);
+  toast(`변환은 됐지만 화면에 올리지 못했어요. (오류: ${msg.slice(0,100)})`,10000);
+}
+
+/* ---------- other formats ---------- */
+function openFiles(list){
+  const files=[...list]; if(!files.length) return;
+  const ext=f=>f.name.split('.').pop().toLowerCase();
+  const skp=files.find(f=>ext(f)==='skp');
+  if(skp){ openSkp(skp); return; }
+  const main=['glb','gltf','dae','obj'].map(x=>files.find(f=>ext(f)===x)).find(Boolean);
+  if(!main){ toast('열 수 있는 형식은 .skp .dae .glb .gltf .obj 예요.',4000); return; }
+  const urls=new Map(files.map(f=>[f.name.toLowerCase(),URL.createObjectURL(f)]));
+  const manager=new THREE.LoadingManager();
+  const own=new Set(urls.values());
+  manager.setURLModifier(u=>{ if(u.startsWith('data:')||own.has(u)) return u;
+    const n=decodeURIComponent(u.split(/[\\/]/).pop().split('?')[0]).toLowerCase(); return urls.get(n)||u; });
+  const url=urls.get(main.name.toLowerCase()), e=ext(main), label=e.toUpperCase();
+  const name=main.name.replace(/\.[^.]+$/,'');
+  showLoading(main.name,'읽는 중',false);
+  const done=obj=>{ hideLoading(); S.fileKey=main.name+':'+main.size; S.viewKey=main.name; setModel(obj,name,label); toast(`${main.name}을(를) 열었어요.`); };
+  const fail=err=>{ hideLoading(); console.error(err); toast(`파일을 읽지 못했어요. ${e==='gltf'?'.gltf는 함께 쓰는 .bin, 이미지 파일을 같이 선택해 주세요.':'스케치업에서 다시 내보낸 뒤 열어 보세요.'}`,6000); };
+  const prog=x=>{ if(x&&x.total) setLoadingText(`읽는 중 ${Math.round(x.loaded/x.total*100)}%`); };
+  try{
+    if(e==='glb'||e==='gltf') new THREE.GLTFLoader(manager).load(url,g=>done(g.scene),prog,fail);
+    else if(e==='dae') new THREE.ColladaLoader(manager).load(url,c=>done(c.scene),prog,fail);
+    else new THREE.OBJLoader(manager).load(url,done,prog,fail);
+  }catch(err){ fail(err); }
+}
+$('#openBtn').addEventListener('click',()=>{
+  const i=$('#fileInput'); i.value='';
+  let opened=false; const onBlur=()=>{opened=true};
+  window.addEventListener('blur',onBlur,{once:true});
+  try{ i.click(); }catch(e){}
+  setTimeout(()=>{ window.removeEventListener('blur',onBlur);
+    if(!APP&&!opened&&document.hasFocus()) toast('파일 선택창이 열리지 않았어요. 이 화면을 크롬 브라우저에서 열어 주세요.',7000);
+  },1200);
+});
+$('#fileInput').addEventListener('change',e=>{ const f=e.target.files; if(f&&f.length) openFiles(f); });
+let dragDepth=0;
+stage.addEventListener('dragenter',e=>{e.preventDefault();dragDepth++;$('#drop').hidden=false});
+stage.addEventListener('dragover',e=>e.preventDefault());
+stage.addEventListener('dragleave',()=>{if(--dragDepth<=0){dragDepth=0;$('#drop').hidden=true}});
+stage.addEventListener('drop',e=>{e.preventDefault();dragDepth=0;$('#drop').hidden=true;openFiles(e.dataTransfer.files)});
+
+
+/* ===== old-app style drawer ===== */
+const drawer=$('#drawer'); let curD=null;
+function openDrawer(k){
+  if(curD===k||!k){ drawer.hidden=true; curD=null; }
+  else{
+    curD=k; drawer.hidden=false;
+    $$('#drawer .ds').forEach(x=>x.hidden=x.dataset.d!==k);
+    $('#dTitle').textContent=$(`#drawer .ds[data-d="${k}"]`).dataset.t;
+    if(k==='home'){ renderRecent(); $('#dFileName').textContent=$('#fileName').textContent; $('#dFileMeta').textContent=$('#fileMeta').textContent; }
+    syncDrawer();
+  }
+  $$('#rail2 button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===curD));
+  markDirty();
+}
+$$('#rail2 button').forEach(b=>b.addEventListener('click',()=>openDrawer(b.dataset.d)));
+canvas.addEventListener('pointerdown',()=>{ if(curD&&window.innerWidth<=760) openDrawer(null); });
+// move existing widgets into the drawer (ids kept, so the rest of the code keeps working)
+$('#dRecent').append($('#recentList'),$('#openSample'),$('#recentClear'));
+$('#dMeasures').append($('#clearM'),$('#measureList'));
+$('#dMyViews').append($('#newView'),$('#viewForm'),$('#viewList'));
+$('#dTags').append($('#layerMode'),$('#layerList'),$('#allOn').parentElement);
+$('#allOn').parentElement.style.marginTop='18px';
+
+$('#dOpen').onclick=()=>{ openDrawer(null); $('#openBtn').click(); };
+const chk=(id,on)=>{ const e=$(id); if(e) e.setAttribute('aria-checked',!!on); };
+let navMode='orbit';
+function setNav(m){
+  navMode=m;
+  // orbit is done by our own pivot-orbit below; OrbitControls only pans and zooms
+  const L={orbit:-1,look:-1,pan:THREE.MOUSE.PAN,zoom:THREE.MOUSE.DOLLY}[m];
+  const T={orbit:-1,look:-1,pan:THREE.TOUCH.PAN,zoom:THREE.TOUCH.DOLLY_PAN}[m];
+  controls.touches.TWO=THREE.TOUCH.DOLLY_PAN;
+  controls.mouseButtons.LEFT=L; controls.touches.ONE=T; syncDrawer();
+}
+function syncDrawer(){
+  chk('#tTape',S.tool==='measure'); chk('#tSect',S.tool==='section'); chk('#tSel',S.tool==='orbit');
+  chk('#pH',S.planDir!=='v'); chk('#pV',S.planDir==='v');
+  chk('#cPersp',camera===persp); chk('#cOrtho',camera===ortho);
+  chk('#nOrbit',navMode==='orbit'); chk('#nLook',navMode==='look'); chk('#nCollide',S.collide); chk('#nPan',navMode==='pan'); chk('#nZoom',navMode==='zoom');
+  chk('#wCut',S.cutOn); chk('#wAxes',S.axesOn); chk('#wDims',S.dimsOn); chk('#wEdges',S.edges); chk('#wXray',S.xray); chk('#scLoop',S.loop);
+  $$('#dScenes .dr').forEach((b,i)=>b.setAttribute('aria-checked',i===S.sceneIdx));
+  ['vTop','vBottom','vFront','vBack','vLeft','vRight','vIso'].forEach(id=>chk('#'+id,S.stdView===id));
+  $('#qTop').setAttribute('aria-pressed',S.stdView==='vTop'); $('#qOrtho').setAttribute('aria-pressed',camera===ortho); $('#qPersp').setAttribute('aria-pressed',camera===persp);
+  const f=Math.round(persp.fov); $('#fovRange').value=f; $('#fovBub').textContent=f+'°'; placeBub();
+}
+function placeBub(){ const r=$('#fovRange'), k=(r.value-r.min)/(r.max-r.min); $('#fovBub').style.left=`calc(${k*100}% + ${(0.5-k)*16}px)`; }
+$('#tTape').onclick=()=>{ setTool('measure'); openDrawer(null); };
+$('#tSect').onclick=()=>{ setTool('section'); openDrawer(null); };
+$('#tSel').onclick=()=>{ setTool('orbit'); syncDrawer(); };
+$('#nOrbit').onclick=()=>setNav('orbit'); $('#nLook').onclick=()=>setNav('look'); $('#nCollide').onclick=()=>{ S.collide=!S.collide; syncDrawer(); toast(S.collide?'벽을 통과하지 않아요':'벽을 통과할 수 있어요',1400); }; $('#nPan').onclick=()=>setNav('pan'); $('#nZoom').onclick=()=>setNav('zoom');
+$('#nFit').onclick=()=>{ zoomExtents(); openDrawer(null); };
+const setPlanDir=d=>{ S.planDir=d; try{ localStorage.setItem('skpviewer:planDir',d); }catch(e){} stdView('top'); S.stdView='vTop'; syncDrawer(); };
+$('#pH').onclick=()=>setPlanDir('h'); $('#pV').onclick=()=>setPlanDir('v');
+$('#qTop').onclick=()=>{ stdView('top'); S.stdView='vTop'; syncDrawer(); };
+$('#qOrtho').onclick=()=>{ toOrtho(); syncDrawer(); };
+$('#qPersp').onclick=()=>{ toPersp(); syncDrawer(); };
+$('#cPersp').onclick=()=>{ toPersp(); syncDrawer(); };
+$('#cOrtho').onclick=()=>{ toOrtho(); syncDrawer(); };
+$('#fovRange').addEventListener('input',e=>{ toPersp(); persp.fov=+e.target.value; persp.updateProjectionMatrix(); markDirty(); syncDrawer(); });
+$('#wCut').onclick=()=>{ S.cutOn=!S.cutOn; applySection(); syncDrawer(); };
+$('#wAxes').onclick=()=>{ S.axesOn=!S.axesOn; axes.visible=S.axesOn; markDirty(); syncDrawer(); };
+$('#wDims').onclick=()=>{ S.dimsOn=!S.dimsOn; markDirty(); syncDrawer(); };
+$('#wEdges').onclick=()=>{ $('#edgeBtn').click(); syncDrawer(); };
+$('#wXray').onclick=()=>{ $('#xrayBtn').click(); syncDrawer(); };
+$('#scLoop').onclick=()=>{ S.loop=!S.loop; syncDrawer(); };
+const STD={vTop:'top',vBottom:'bottom',vFront:'front',vBack:'back',vLeft:'left',vRight:'right',vIso:'iso'};
+Object.entries(STD).forEach(([id,v])=>$('#'+id).onclick=()=>{ stdView(v); S.stdView=id; syncDrawer(); });
+/* SketchUp keeps the projection when you pick a standard view; frame the whole visible model */
+function stdView(name){
+  setNav('orbit');
+  const box=(S.focus&&!S.focus.isEmpty())?S.focus:visibleBox(); const c=box.getCenter(new THREE.Vector3()); const r=Math.max(box.getBoundingSphere(new THREE.Sphere()).radius,0.05);
+  let dir=new THREE.Vector3(...(VIEWS[name]||VIEWS.iso)).normalize();
+  if(name==='top'||name==='bottom'){ // lay the plan so its long side runs along the long side of the screen
+    const sz=box.getSize(new THREE.Vector3()), wide=S.planDir!=='v', longX=sz.x>=sz.z; // chosen in the camera menu, not by how the tablet is held
+    if(wide!==longX) dir=new THREE.Vector3(-0.0001,name==='top'?1:-1,0).normalize(); // file's red axis points up on screen
+  }
+  const fov=persp.fov*Math.PI/180, fitFov=persp.aspect<1?2*Math.atan(Math.tan(fov/2)*persp.aspect):fov;
+  const dist=r/Math.sin(fitFov/2)*1.05;
+  markScene(-1);
+  if(camera===ortho){ orthoH=r*2.1/Math.min(1,persp.aspect); ortho.zoom=1; sizeOrtho(); ortho.near=-r*20; ortho.far=r*40; ortho.updateProjectionMatrix(); }
+  else{ persp.near=Math.max(dist/2000,0.002); persp.far=dist*60; persp.updateProjectionMatrix(); }
+  moveCam(c.clone().add(dir.multiplyScalar(dist)),c,true);
+}
+function zoomExtents(){ const v=Object.entries(STD).find(([id])=>id===S.stdView); const cur=camera.position.clone().sub(controls.target).normalize();
+  const box=(S.focus&&!S.focus.isEmpty())?S.focus:visibleBox(); const c=box.getCenter(new THREE.Vector3()); const r=Math.max(box.getBoundingSphere(new THREE.Sphere()).radius,0.05);
+  const fov=persp.fov*Math.PI/180, fitFov=persp.aspect<1?2*Math.atan(Math.tan(fov/2)*persp.aspect):fov; const dist=r/Math.sin(fitFov/2)*1.05;
+  if(camera===ortho){ orthoH=r*2.1/Math.min(1,persp.aspect); ortho.zoom=1; sizeOrtho(); ortho.near=-r*20; ortho.far=r*40; ortho.updateProjectionMatrix(); }
+  else{ persp.near=Math.max(dist/2000,0.002); persp.far=dist*60; persp.updateProjectionMatrix(); }
+  moveCam(c.clone().addScaledVector(cur,dist),c,true); }
+function toOrtho(){
+  if(camera===ortho) return;
+  const d=camera.position.distanceTo(controls.target);
+  orthoH=2*d*Math.tan(persp.fov*Math.PI/360); ortho.zoom=1; sizeOrtho();
+  const all=S.bbox.getBoundingSphere(new THREE.Sphere()).radius; ortho.near=-all*4; ortho.far=all*8+d; ortho.updateProjectionMatrix();
+  useCam(ortho); controls.update();
+}
+function toPersp(){
+  if(camera===persp) return;
+  const h=orthoH/ortho.zoom, d=h/2/Math.tan(persp.fov*Math.PI/360);
+  const dir=camera.position.clone().sub(controls.target).normalize();
+  useCam(persp); camera.position.copy(controls.target).addScaledVector(dir,d);
+  persp.near=Math.max(d/2000,0.002); persp.far=Math.max(d*60,S.bbox.getBoundingSphere(new THREE.Sphere()).radius*8); persp.updateProjectionMatrix(); controls.update();
+}
+/* scene animation: previous / play / next */
+let playT=null;
+function stepScene(k){
+  if(!S.scenes.length){ toast('이 파일에는 저장된 장면이 없어요.'); return false; }
+  let i=S.sceneIdx<0?(k>0?0:S.scenes.length-1):S.sceneIdx+k;
+  if(i>=S.scenes.length||i<0){ if(!S.loop){ stopPlay(); return false; } i=(i+S.scenes.length)%S.scenes.length; }
+  applyScene(i); syncDrawer(); return true;
+}
+function stopPlay(){ clearInterval(playT); playT=null; $('#scPlayIc').setAttribute('d','M38 30v38l30-19z'); }
+$('#scPrev').onclick=()=>{ stopPlay(); stepScene(-1); };
+$('#scNext').onclick=()=>{ stopPlay(); stepScene(1); };
+$('#scPlay').onclick=()=>{ if(playT){ stopPlay(); return; } if(!stepScene(1)) return; $('#scPlayIc').setAttribute('d','M37 30v38M61 30v38'); openDrawer(null); playT=setInterval(()=>stepScene(1),3500); };
+canvas.addEventListener('pointerdown',()=>{ if(playT) stopPlay(); });
+setNav('orbit');
+/* SketchUp-style orbit: one finger turns the view around the point you touched.
+   The camera never jumps; world up stays up. Two fingers: drag to move, pinch to zoom (as in the old app). */
+const orb={id:null,x:0,y:0,moved:false,pivot:null,pts:new Map()};
+function surfaceAt(cx,cy){ const r=canvas.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((cx-r.left)/r.width*2-1,-((cy-r.top)/r.height)*2+1),camera); const h=ray.intersectObjects(S.meshes,false).find(h=>isShown(h.object)&&!isClipped(h.point)); return h?h.point.clone():null; }
+function retarget(p){ // put the orbit/zoom centre on the view line at p's depth, without moving the view
+  if(!p) return; const f=new THREE.Vector3(); camera.getWorldDirection(f); const d=p.clone().sub(camera.position).dot(f);
+  if(d>0.05){ controls.target.copy(camera.position).addScaledVector(f,d); controls.update(); }
+}
+canvas.addEventListener('pointerdown',e=>{
+  orb.pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(orb.pts.size===2){ orb.id=null; const v=[...orb.pts.values()]; retarget(surfaceAt((v[0].x+v[1].x)/2,(v[0].y+v[1].y)/2)); return; }
+  if(orb.pts.size>2) return;
+  if((navMode!=='orbit'&&navMode!=='look')||(e.pointerType==='mouse'&&e.button!==0)) return;
+  orb.id=e.pointerId; orb.x=e.clientX; orb.y=e.clientY; orb.moved=false; orb.pivot=null;
+});
+canvas.addEventListener('pointermove',e=>{
+  if(orb.pts.has(e.pointerId)) orb.pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(orb.id!==e.pointerId||orb.pts.size>1) return;
+  const dx=e.clientX-orb.x, dy=e.clientY-orb.y;
+  if(!orb.moved){ if(Math.hypot(dx,dy)<5) return; orb.moved=true; tween=null;
+    orb.look=navMode==='look'&&camera.isPerspectiveCamera;
+    orb.pivot=orb.look?camera.position.clone():(surfaceAt(orb.x,orb.y)||controls.target.clone());
+    orb.dist=Math.max(camera.position.distanceTo(controls.target),0.5);
+    if(cam2d){ cam2d=null; persp.updateProjectionMatrix(); ortho.updateProjectionMatrix(); }
+    markScene(-1); if(S.stdView){ S.stdView=null; syncDrawer(); } }
+  orb.x=e.clientX; orb.y=e.clientY;
+  const H=canvas.clientHeight||600;
+  // look: turn by the camera's own field of view so the touched spot stays under the finger
+  const k=orb.look?camera.fov*Math.PI/180/H:Math.PI/H;
+  const yaw=(orb.look?1:-1)*k*dx, pitch=(orb.look?1:-1)*k*dy;
+  const P=orb.pivot, up=new THREE.Vector3(0,1,0);
+  const qy=new THREE.Quaternion().setFromAxisAngle(up,yaw);
+  const right=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion).applyQuaternion(qy);
+  let q=qy;
+  const qp=new THREE.Quaternion().setFromAxisAngle(right,pitch).multiply(qy);
+  const fwd=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion).applyQuaternion(qp);
+  if(Math.abs(fwd.y)<0.995) q=qp; // stop just before straight up/down
+  camera.position.sub(P).applyQuaternion(q).add(P);
+  camera.quaternion.premultiply(q);
+  const f=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);
+  const d=orb.look?orb.dist:Math.max(P.clone().sub(camera.position).dot(f),0.05);
+  controls.target.copy(camera.position).addScaledVector(f,d);
+  camera.updateMatrixWorld(); markDirty();
+});
+const orbEnd=e=>{ orb.pts.delete(e.pointerId); if(orb.id===e.pointerId){ orb.id=null; if(orb.moved) controls.update(); } };
+canvas.addEventListener('pointerup',orbEnd); canvas.addEventListener('pointercancel',orbEnd);
+
+/* ---------- loop & start ---------- */
+/* keep the camera out of walls while the user moves it (SketchUp's walk collision) */
+let colPrev=null, wheelT=0;
+canvas.addEventListener('wheel',()=>{ wheelT=performance.now(); },{passive:true});
+const colRay=new THREE.Raycaster();
+function collide(){
+  const userMove=orb.pts.size>0||performance.now()-wheelT<400;
+  if(!S.collide||!userMove||!camera.isPerspectiveCamera||!S.meshes.length){ colPrev=camera.position.clone(); return; }
+  if(!colPrev){ colPrev=camera.position.clone(); return; }
+  const dir=camera.position.clone().sub(colPrev), len=dir.length();
+  if(len<1e-5) return;
+  dir.divideScalar(len); const m=0.25;
+  colRay.set(colPrev,dir); colRay.far=len+m;
+  const h=colRay.intersectObjects(S.meshes,false).find(h=>isShown(h.object)&&!isClipped(h.point)&&!(h.object.material&&h.object.material.transparent&&h.object.material.opacity<0.5));
+  if(h){ const np=colPrev.clone().addScaledVector(dir,Math.max(0,h.distance-m)); const delta=np.clone().sub(camera.position); camera.position.copy(np); controls.target.add(delta); camera.updateMatrixWorld(); }
+  colPrev=camera.position.clone();
+}
+function loop(now){
+  const moving=stepTween(now); const changed=controls.update(); collide();
+  if(moving||changed){ dimPend=true; dimT=now; }
+  if(dimPend&&now-dimT>220){ dimPend=false; updateDimVis(); }
+  if(dirty||moving||changed){ renderer.render(scene,camera); drawOverlay(); dirty=false; }
+  requestAnimationFrame(loop);
+}
+/* ---------- keep the screen as it was: reopen the last model and put the view back ---------- */
+function liveState(){
+  if(!S.fileKey||S.fileKey==='sample') return null;
+  const v=snapshot('','');
+  return {key:S.fileKey, cam:v.cam, tgt:v.tgt, hiddenTags:v.hiddenTags, sect:v.sect, measures:v.measures,
+    ortho:camera===ortho, cam2d, orthoH, planes:S.scenePlanes.map(q=>[q.normal.x,q.normal.y,q.normal.z,q.constant]), zoom:ortho.zoom, fov:persp.fov, sceneIdx:S.sceneIdx, cutOn:S.cutOn,
+    nav:navMode, stdView:S.stdView, dims:S.dimsOn, axes:S.axesOn, edges:S.edges, collide:S.collide};
+}
+let lastSaved='';
+setInterval(()=>{ if(skpBusy||tween) return; const st=liveState(); if(!st) return; const j=JSON.stringify(st); if(j!==lastSaved){ lastSaved=j; store.set(SKEY,st); } },1500);
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden'){ const st=liveState(); if(st) store.set(SKEY,st); } });
+function putBack(st){
+  if(!st||st.key!==S.fileKey) return;
+  if(Array.isArray(st.hiddenTags)){ S.hiddenTags=new Set(st.hiddenTags.filter(n=>S.tags.some(t=>t.name===n))); refreshVisibility(); renderLayers(); }
+  S.cutOn=st.cutOn!==false;
+  const sc=S.scenes[st.sceneIdx];
+  S.scenePlanes=(st.planes||[]).map(([a,b,c,d])=>new THREE.Plane(new THREE.Vector3(a,b,c),d));
+  if(st.sect) S.sect={...S.sect,...st.sect};
+  applySection();
+  S.measures=(st.measures||[]).map(([a,b])=>({id:++mid,a:vec(a),b:vec(b)})); S.pending=null; renderMeasures();
+  if(typeof st.dims==='boolean') S.dimsOn=st.dims;
+  if(typeof st.axes==='boolean'){ S.axesOn=st.axes; axes.visible=S.axesOn; }
+  if(st.edges===false) hideEdges();
+  if(typeof st.collide==='boolean') S.collide=st.collide;
+  cam2d=st.cam2d||null; tween=null;
+  if(st.ortho){ orthoH=st.orthoH||orthoH; ortho.zoom=st.zoom||1; sizeOrtho(); const r=S.bbox.getBoundingSphere(new THREE.Sphere()).radius; ortho.near=-r*20; ortho.far=r*40; ortho.updateProjectionMatrix(); useCam(ortho); }
+  else { useCam(persp); persp.fov=st.fov||persp.fov; persp.near=0.02; persp.far=Math.max(S.bbox.getBoundingSphere(new THREE.Sphere()).radius*8,100); persp.updateProjectionMatrix(); }
+  camera.position.copy(vec(st.cam)); controls.target.copy(vec(st.tgt)); controls.update();
+  S.sceneIdx=sc?st.sceneIdx:-1; markScene(S.sceneIdx); S.stdView=st.stdView||null;
+  if(st.nav) setNav(st.nav);
+  syncDrawer(); markDirty();
+}
+openSample();
+renderMeasures();
+requestAnimationFrame(loop);
+
+// Files handed to the app from another app (카톡, 내 파일 › 다른 앱으로 열기)
+async function openIncoming(){
+  try{
+    const name=window.AndroidBridge.incomingName()||'model.skp';
+    const r=await fetch('/incoming/file?t='+Date.now());
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const blob=await r.blob();
+    openFiles([new File([blob],name,{lastModified:Number(window.AndroidBridge.incomingModified())||0})]);
+  }catch(e){ console.error(e); toast('받은 파일을 열지 못했어요. 파일 열기로 다시 골라 주세요.',6000); }
+}
+window.onIncomingFile=openIncoming;
+
+// Reopen the last model; skip it if the previous attempt never finished (e.g. the tab ran out of memory).
+(function resume(){
+  if(APP&&window.AndroidBridge.hasIncoming()){ openIncoming(); return; }
+  const list=recentList(); let stuck=null;
+  try{ stuck=localStorage.getItem(OKEY); }catch(e){}
+  if(stuck){ store.del(OKEY); if(list.length) toast('지난번에 모델을 여는 중 멈춰서 예시 모델을 보여 드려요. 위의 파일 이름을 눌러 다시 열 수 있어요.',7000); return; }
+  if(list.length){ const keep=store.get(SKEY); openCached(list[0]).then(()=>setTimeout(()=>putBack(keep),60)); }
+})();
+})();
+</script>
+
+</body></html>
