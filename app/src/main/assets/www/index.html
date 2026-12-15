@@ -1510,19 +1510,42 @@ function zoomExtents(){ const v=Object.entries(STD).find(([id])=>id===S.stdView)
   if(camera===ortho){ orthoH=r*2.1/Math.min(1,persp.aspect); ortho.zoom=1; sizeOrtho(); ortho.near=-r*20; ortho.far=r*40; ortho.updateProjectionMatrix(); }
   else{ persp.near=Math.max(dist/2000,0.002); persp.far=dist*60; persp.updateProjectionMatrix(); }
   moveCam(c.clone().addScaledVector(cur,dist),c,true); }
+/* Switching projection keeps what sits in the middle of the screen at the same size,
+   including a scene's saved 2D zoom, so the drawing never jumps or shrinks to a dot. */
+const projRay=new THREE.Raycaster();
+function viewFrame(){
+  camera.updateMatrixWorld(); const dir=camera.getWorldDirection(new THREE.Vector3());
+  projRay.setFromCamera(new THREE.Vector2(0,0),camera);
+  const hit=S.meshes.length?projRay.intersectObjects(S.meshes,false).find(h=>isShown(h.object)&&!isClipped(h.point)):null;
+  let center;
+  if(hit) center=hit.point.clone();
+  else{ const o=projRay.ray.origin, t=Math.max(controls.target.clone().sub(o).dot(projRay.ray.direction),0.5); center=o.clone().addScaledVector(projRay.ray.direction,t); }
+  const z=center.clone().project(camera).z;
+  const a=new THREE.Vector3(0,1,z).unproject(camera), b=new THREE.Vector3(0,-1,z).unproject(camera);
+  let h=a.distanceTo(b); if(!(h>1e-4)||!isFinite(h)) h=1;
+  return {center,dir,h,eye:camera.position.clone()};
+}
+function clear2d(){ if(cam2d){ cam2d=null; persp.updateProjectionMatrix(); ortho.updateProjectionMatrix(); } }
 function toOrtho(){
   if(camera===ortho) return;
-  const d=camera.position.distanceTo(controls.target);
-  orthoH=2*d*Math.tan(persp.fov*Math.PI/360); ortho.zoom=1; sizeOrtho();
-  const all=S.bbox.getBoundingSphere(new THREE.Sphere()).radius; ortho.near=-all*4; ortho.far=all*8+d; ortho.updateProjectionMatrix();
-  useCam(ortho); controls.update();
+  const f=viewFrame(); clear2d();
+  const all=S.bbox.getBoundingSphere(new THREE.Sphere()).radius;
+  orthoH=f.h; ortho.zoom=1; sizeOrtho();
+  useCam(ortho);
+  const back=f.eye.distanceTo(f.center);
+  ortho.position.copy(f.center).addScaledVector(f.dir,-back);
+  ortho.near=-all*4; ortho.far=all*8+back; ortho.updateProjectionMatrix();
+  controls.target.copy(f.center); controls.update(); markDirty();
 }
 function toPersp(){
   if(camera===persp) return;
-  const h=orthoH/ortho.zoom, d=h/2/Math.tan(persp.fov*Math.PI/360);
-  const dir=camera.position.clone().sub(controls.target).normalize();
-  useCam(persp); camera.position.copy(controls.target).addScaledVector(dir,d);
-  persp.near=Math.max(d/2000,0.002); persp.far=Math.max(d*60,S.bbox.getBoundingSphere(new THREE.Sphere()).radius*8); persp.updateProjectionMatrix(); controls.update();
+  const f=viewFrame(); clear2d();
+  const d=f.h/2/Math.tan(persp.fov*Math.PI/360);
+  useCam(persp);
+  persp.position.copy(f.center).addScaledVector(f.dir,-d);
+  controls.target.copy(f.center);
+  persp.near=Math.max(d/2000,0.002); persp.far=Math.max(d*60,S.bbox.getBoundingSphere(new THREE.Sphere()).radius*8); persp.updateProjectionMatrix();
+  colPrev=null; controls.update(); markDirty();
 }
 /* scene animation: previous / play / next */
 let playT=null;
