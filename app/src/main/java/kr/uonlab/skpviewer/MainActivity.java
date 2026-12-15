@@ -159,6 +159,38 @@ public class MainActivity extends Activity {
             return out.toString();
         }
 
+        /** 캡처 사진을 갤러리(사진/SKP Viewer)에 저장 */
+        @JavascriptInterface
+        public boolean saveImage(String b64, String name) {
+            return saveToGallery(b64, name) != null;
+        }
+
+        /** 캡처 사진을 저장하고 카톡 등으로 보내기 */
+        @JavascriptInterface
+        public void shareImage(String b64, String name) {
+            Uri u = saveToGallery(b64, name);
+            runOnUiThread(() -> {
+                if (u == null) { Toast.makeText(MainActivity.this, "사진을 만들지 못했어요", Toast.LENGTH_LONG).show(); return; }
+                Intent i = new Intent(Intent.ACTION_SEND);
+                i.setType("image/jpeg");
+                i.putExtra(Intent.EXTRA_STREAM, u);
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivity(Intent.createChooser(i, "보낼 곳 고르기"));
+            });
+        }
+
+        /** 글(측정 기록)을 카톡 등으로 보내기 */
+        @JavascriptInterface
+        public void shareText(String text, String title) {
+            runOnUiThread(() -> {
+                Intent i = new Intent(Intent.ACTION_SEND);
+                i.setType("text/plain");
+                i.putExtra(Intent.EXTRA_SUBJECT, title);
+                i.putExtra(Intent.EXTRA_TEXT, text);
+                startActivity(Intent.createChooser(i, "보낼 곳 고르기"));
+            });
+        }
+
         @JavascriptInterface
         public String version() {
             try {
@@ -393,6 +425,34 @@ public class MainActivity extends Activity {
             return new WebResourceResponse(mime(clean), mime(clean).startsWith("text") || clean.endsWith(".js") ? "utf-8" : null, 200, "OK", h, in);
         } catch (Exception e) {
             return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", new HashMap<>(), null);
+        }
+    }
+
+    private Uri saveToGallery(String b64, String name) {
+        try {
+            byte[] data = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+            android.content.ContentValues v = new android.content.ContentValues();
+            v.put(MediaStore.Images.Media.DISPLAY_NAME, name);
+            v.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+            if (Build.VERSION.SDK_INT >= 29) {
+                v.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/SKP Viewer");
+                v.put(MediaStore.Images.Media.IS_PENDING, 1);
+            } else {
+                File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "SKP Viewer");
+                dir.mkdirs();
+                v.put(MediaStore.Images.Media.DATA, new File(dir, name).getAbsolutePath());
+            }
+            Uri u = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+            if (u == null) return null;
+            try (java.io.OutputStream os = getContentResolver().openOutputStream(u)) { os.write(data); }
+            if (Build.VERSION.SDK_INT >= 29) {
+                android.content.ContentValues done = new android.content.ContentValues();
+                done.put(MediaStore.Images.Media.IS_PENDING, 0);
+                getContentResolver().update(u, done, null, null);
+            }
+            return u;
+        } catch (Exception e) {
+            return null;
         }
     }
 
