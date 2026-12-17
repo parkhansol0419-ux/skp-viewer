@@ -124,10 +124,11 @@ body.marking #quickCam{display:none}
 #whatsnew .wf{flex:none;padding:12px 18px;border-top:1px solid var(--line)}
 #whatsnew .wf button{width:100%;height:50px;border:0;border-radius:14px;background:#2F2E33;color:#fff;font:inherit;font-size:16px;font-weight:700}
 
-#ceilBar{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:10px;background:rgba(47,46,51,.92);color:#fff;border-radius:16px;padding:8px 14px;max-width:calc(100% - 24px)}
-#ceilBar .cl,#ceilBar .cr{font-size:13px;font-weight:600;white-space:nowrap}
-#ceilBar input[type=range]{width:130px}
-#ceilBar #ceilFill{border:0;border-radius:12px;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-size:13px;font-weight:700;height:32px;padding:0 12px}
+#ceilBar{position:absolute;right:12px;top:50%;transform:translateY(-50%);z-index:7;display:flex;flex-direction:column;align-items:center;gap:8px;background:rgba(47,46,51,.92);color:#fff;border-radius:18px;padding:12px 8px}
+#ceilBar .cl{font-size:11px;font-weight:600;opacity:.85}
+#ceilBar .cr{font-size:13px;font-weight:700}
+#ceilBar input[type=range]{writing-mode:vertical-lr;direction:rtl;width:30px;height:190px;accent-color:#fff}
+#ceilBar #ceilFill{border:0;border-radius:12px;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-size:13px;font-weight:700;min-height:38px;padding:8px 10px;white-space:nowrap;writing-mode:horizontal-tb}
 #ceilBar #ceilFill[aria-pressed=true]{background:#fff;color:#1f1e24}
 </style></head><body>
 <title>SKP Viewer by 박소장</title>
@@ -199,8 +200,8 @@ main{display:grid;grid-template-columns:64px 1fr auto;min-height:0}
 .mlabel small{opacity:.8;margin-left:2px;font-size:11px}
 
 #scenebar{position:absolute;left:0;right:0;top:0;z-index:4;display:flex;gap:2px;overflow-x:auto;padding:6px 8px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch}#scenebar::-webkit-scrollbar{display:none}#scenebar button{flex:0 0 auto;font:inherit;font-size:13px;padding:7px 14px;border:1px solid #b9bcc2;border-bottom:none;border-radius:6px 6px 0 0;background:#e9eaec;color:#222;cursor:pointer;white-space:nowrap}#scenebar button[aria-pressed=true]{background:#fff;color:#000;font-weight:600;border-color:#8a8e96}#stage.has-scenes #hint{top:46px}
-#hint{position:absolute;left:50%;top:12px;transform:translateX(-50%);max-width:calc(100% - 32px);padding:8px 14px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.08);text-align:center}
-#toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:10px 16px;border-radius:10px;background:var(--fg);color:var(--bg);font-size:13px;line-height:1.5;text-align:center;z-index:10;overflow-wrap:anywhere}
+#hint{pointer-events:none;position:absolute;left:50%;top:12px;transform:translateX(-50%);max-width:calc(100% - 32px);padding:8px 14px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.08);text-align:center}
+#toast{pointer-events:none;position:absolute;left:50%;bottom:72px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:10px 16px;border-radius:10px;background:var(--fg);color:var(--bg);font-size:13px;line-height:1.5;text-align:center;z-index:10;overflow-wrap:anywhere}
 #loading{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:color-mix(in srgb,var(--canvas) 72%,transparent);z-index:9}
 .lbox{display:flex;flex-direction:column;align-items:center;gap:6px;width:min(320px,100%);padding:20px 22px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.15);text-align:center}
 .lbox b{font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -2350,8 +2351,9 @@ function setCeiling(on){ S.ceiling=on; if(on) ceilPlane.constant=ceilHeight(); a
 })();
 
 
-const APP_VERSION='1.28';
+const APP_VERSION='1.29';
 const CHANGELOG=[
+ ['1.29',['천장 채우기가 바닥까지 채우던 문제를 고쳤습니다. 이제 잘린 벽 단면만 채웁니다.','천장 높이 조절 막대를 세로로 바꿨습니다.','안내 문구가 버튼 클릭을 막던 문제를 고쳤습니다.']],
  ['1.28',['천장을 열 때 자르는 높이를 슬라이더로 맞출 수 있습니다.','잘린 단면을 짙은 색으로 채우는 "채우기" 버튼을 넣었습니다. 벽 방향이 깨끗한 모델에서 잘 보입니다.']],
  ['1.27',['천장을 열면 잘린 벽의 단면을 채웁니다.']],
  ['1.26',['수동 업데이트 확인 버튼을 추가했습니다.','업데이트 후 새로운 기능을 한 번 안내합니다.']],
@@ -2390,11 +2392,15 @@ const CHANGELOG=[
 
 /* ===== 천장 열 때 잘린 단면 채우기 (스텐실 캡) ===== */
 const _stB={depthWrite:false,depthTest:false,colorWrite:false,stencilWrite:true,stencilFunc:THREE.AlwaysStencilFunc};
-const _backMat=new THREE.MeshBasicMaterial(Object.assign({side:THREE.BackSide},_stB));
+function _wallOnly(m){ m.onBeforeCompile=sh=>{
+  sh.vertexShader='varying vec3 vCapN;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n  vCapN = mat3(modelMatrix) * normal;');
+  sh.fragmentShader='varying vec3 vCapN;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n  if (abs(normalize(vCapN).y) > 0.5) discard;');
+}; m.customProgramCacheKey=()=>'wallOnly'; return m; }
+const _backMat=_wallOnly(new THREE.MeshBasicMaterial(Object.assign({side:THREE.BackSide},_stB)));
 _backMat.stencilFail=_backMat.stencilZFail=_backMat.stencilZPass=THREE.IncrementWrapStencilOp;
-const _frontMat=new THREE.MeshBasicMaterial(Object.assign({side:THREE.FrontSide},_stB));
+const _frontMat=_wallOnly(new THREE.MeshBasicMaterial(Object.assign({side:THREE.FrontSide},_stB)));
 _frontMat.stencilFail=_frontMat.stencilZFail=_frontMat.stencilZPass=THREE.DecrementWrapStencilOp;
-const _capMat=new THREE.MeshBasicMaterial({color:0x33363b,side:THREE.DoubleSide});
+const _capMat=new THREE.MeshBasicMaterial({color:0x8d8880,side:THREE.DoubleSide});
 _capMat.stencilWrite=true; _capMat.stencilRef=0; _capMat.stencilFunc=THREE.NotEqualStencilFunc;
 _capMat.stencilFail=_capMat.stencilZFail=_capMat.stencilZPass=THREE.ReplaceStencilOp;
 let capGroup=null, capPlane=null, capKey=null;
@@ -2424,7 +2430,7 @@ function showCaps(){ if(S.ceiling&&S.capFill){ if(capKey!==S.fileKey||!capGroup)
 /* 천장 자르는 높이 슬라이더 (천장이 켜져 있을 때만 표시) */
 (function(){
   const bar=document.createElement('div'); bar.id='ceilBar'; bar.hidden=true;
-  bar.innerHTML='<span class="cl">천장 아래</span><input type="range" id="ceilRange" min="2" max="60" value="12" aria-label="자르는 높이"><span class="cr" id="ceilVal">12%</span><button type="button" id="ceilFill" aria-pressed="false">채우기</button>';
+  bar.innerHTML='<span class="cl">높이</span><span class="cr" id="ceilVal">12%</span><input type="range" id="ceilRange" min="2" max="60" value="12" aria-label="자르는 높이"><button type="button" id="ceilFill" aria-pressed="false">채우기</button>';
   stage.appendChild(bar);
   const apply=()=>{ const v=+$('#ceilRange').value; S.ceilCut=v/100; $('#ceilVal').textContent=v+'%'; if(S.ceiling){ ceilPlane.constant=ceilHeight(); if(typeof capPlane!=='undefined'&&capPlane) capPlane.position.y=ceilPlane.constant-0.002; applySection(); markDirty(); } };
   $('#ceilRange').addEventListener('input',apply);
