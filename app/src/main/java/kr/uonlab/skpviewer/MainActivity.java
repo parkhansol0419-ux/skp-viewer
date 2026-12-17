@@ -215,6 +215,9 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void checkUpdateNow() { runOnUiThread(() -> checkUpdate(true)); }
+
+        @JavascriptInterface
         public String version() {
             try {
                 return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
@@ -254,14 +257,16 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void checkUpdate() {
+    private void checkUpdate() { checkUpdate(false); }
+    private void checkUpdate(boolean manual) {
+        if (manual) Toast.makeText(this, "업데이트 확인 중...", Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             try {
                 HttpURLConnection c = (HttpURLConnection) new URL(LATEST).openConnection();
                 c.setConnectTimeout(6000);
                 c.setReadTimeout(8000);
                 c.setRequestProperty("Accept", "application/vnd.github+json");
-                if (c.getResponseCode() != 200) return;
+                if (c.getResponseCode() != 200) { if (manual) runOnUiThread(() -> Toast.makeText(MainActivity.this, "업데이트를 확인할 수 없습니다. 인터넷 연결을 확인하세요.", Toast.LENGTH_LONG).show()); return; }
                 InputStream in = c.getInputStream();
                 ByteArrayOutputStream bo = new ByteArrayOutputStream();
                 byte[] buf = new byte[8192];
@@ -271,9 +276,9 @@ public class MainActivity extends Activity {
                 JSONObject j = new JSONObject(bo.toString("UTF-8"));
                 String tag = j.optString("tag_name", "");           // "v1.N"
                 int latest = Integer.parseInt(tag.substring(tag.lastIndexOf('.') + 1));
-                if (latest <= myBuild()) return;
+                if (latest <= myBuild()) { if (manual) runOnUiThread(() -> Toast.makeText(MainActivity.this, "최신 버전입니다. (1." + myBuild() + ")", Toast.LENGTH_LONG).show()); return; }
                 SharedPreferences sp = getSharedPreferences("update", MODE_PRIVATE);
-                if (sp.getInt("skipped", 0) == latest && System.currentTimeMillis() - sp.getLong("skippedAt", 0) < 24L * 3600 * 1000) return;
+                if (!manual && sp.getInt("skipped", 0) == latest && System.currentTimeMillis() - sp.getLong("skippedAt", 0) < 24L * 3600 * 1000) return;
                 String url = null;
                 JSONArray as = j.optJSONArray("assets");
                 for (int i = 0; as != null && i < as.length(); i++) {
@@ -284,8 +289,8 @@ public class MainActivity extends Activity {
                 final String apk = url;
                 final int ver = latest;
                 runOnUiThread(() -> askUpdate(ver, apk));
-            } catch (Exception ignored) {
-                // 인터넷이 없으면 그냥 넘어갑니다
+            } catch (Exception e) {
+                if (manual) runOnUiThread(() -> Toast.makeText(MainActivity.this, "업데이트를 확인할 수 없습니다. 인터넷 연결을 확인하세요.", Toast.LENGTH_LONG).show());
             }
         }).start();
     }
