@@ -2351,8 +2351,9 @@ function setCeiling(on){ S.ceiling=on; if(on) ceilPlane.constant=ceilHeight(); a
 })();
 
 
-const APP_VERSION='1.29';
+const APP_VERSION='1.30';
 const CHANGELOG=[
+ ['1.30',['천장 채우기를 다시 만들었습니다. 이제 잘린 벽 단면만 정확히 채웁니다. 가구나 바닥은 채우지 않습니다.']],
  ['1.29',['천장 채우기가 바닥까지 채우던 문제를 고쳤습니다. 이제 잘린 벽 단면만 채웁니다.','천장 높이 조절 막대를 세로로 바꿨습니다.','안내 문구가 버튼 클릭을 막던 문제를 고쳤습니다.']],
  ['1.28',['천장을 열 때 자르는 높이를 슬라이더로 맞출 수 있습니다.','잘린 단면을 짙은 색으로 채우는 "채우기" 버튼을 넣었습니다. 벽 방향이 깨끗한 모델에서 잘 보입니다.']],
  ['1.27',['천장을 열면 잘린 벽의 단면을 채웁니다.']],
@@ -2390,39 +2391,56 @@ const CHANGELOG=[
 })();
 
 
-/* ===== 천장 열 때 잘린 단면 채우기 (스텐실 캡) ===== */
-const _stB={depthWrite:false,depthTest:false,colorWrite:false,stencilWrite:true,stencilFunc:THREE.AlwaysStencilFunc};
-function _wallOnly(m){ m.onBeforeCompile=sh=>{
-  sh.vertexShader='varying vec3 vCapN;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n  vCapN = mat3(modelMatrix) * normal;');
-  sh.fragmentShader='varying vec3 vCapN;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n  if (abs(normalize(vCapN).y) > 0.5) discard;');
-}; m.customProgramCacheKey=()=>'wallOnly'; return m; }
-const _backMat=_wallOnly(new THREE.MeshBasicMaterial(Object.assign({side:THREE.BackSide},_stB)));
-_backMat.stencilFail=_backMat.stencilZFail=_backMat.stencilZPass=THREE.IncrementWrapStencilOp;
-const _frontMat=_wallOnly(new THREE.MeshBasicMaterial(Object.assign({side:THREE.FrontSide},_stB)));
-_frontMat.stencilFail=_frontMat.stencilZFail=_frontMat.stencilZPass=THREE.DecrementWrapStencilOp;
+/* ===== 천장 열 때 잘린 벽 단면만 채우기 (기하학적 단면) ===== */
 const _capMat=new THREE.MeshBasicMaterial({color:0x8d8880,side:THREE.DoubleSide});
-_capMat.stencilWrite=true; _capMat.stencilRef=0; _capMat.stencilFunc=THREE.NotEqualStencilFunc;
-_capMat.stencilFail=_capMat.stencilZFail=_capMat.stencilZPass=THREE.ReplaceStencilOp;
-let capGroup=null, capPlane=null, capKey=null;
-function clearCaps(){ if(capGroup){ scene.remove(capGroup); capGroup=null; } if(capPlane){ scene.remove(capPlane); if(capPlane.geometry) capPlane.geometry.dispose(); capPlane=null; } capKey=null; }
-function buildCaps(){
-  clearCaps(); capGroup=new THREE.Group();
-  S.meshes.forEach(o=>{
-    if(!o.geometry||!o.geometry.attributes.position) return;
+let capMesh=null, capKey=null, capCutY=null;
+function clearCaps(){ if(capMesh){ scene.remove(capMesh); if(capMesh.geometry) capMesh.geometry.dispose(); capMesh=null; } capKey=null; capCutY=null; }
+function buildSectionFill(){
+  clearCaps();
+  const planeY=ceilPlane.constant, segs=[];
+  const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();
+  const addTri=(A,B,C)=>{
+    const da=A.y-planeY, db=B.y-planeY, dc=C.y-planeY, pts=[];
+    const E=(P,Q,dp,dq)=>{ if((dp>1e-6)!==(dq>1e-6) && Math.abs(dp-dq)>1e-12){ const t=dp/(dp-dq); pts.push(P.x+(Q.x-P.x)*t); pts.push(P.z+(Q.z-P.z)*t); } };
+    E(A,B,da,db); E(B,C,db,dc); E(C,A,dc,da);
+    if(pts.length===4) segs.push(pts);
+  };
+  let budget=2000000;
+  for(const o of S.meshes){
+    const g=o.geometry, pos=g&&g.attributes&&g.attributes.position; if(!pos) continue;
     const mats=Array.isArray(o.material)?o.material:[o.material];
-    if(mats.some(m=>m&&m.transparent&&m.opacity<0.95)) return; // 유리 등은 제외
+    if(mats.some(m=>m&&m.transparent&&m.opacity<0.95)) continue;
+    const idx=g.index, triN=(idx?idx.count:pos.count)/3;
     o.updateWorldMatrix(true,false);
-    const mk=(stMat)=>{ let c; if(o.isInstancedMesh){ c=new THREE.InstancedMesh(o.geometry,stMat,o.count); c.instanceMatrix.copy(o.instanceMatrix); c.instanceMatrix.needsUpdate=true; } else { c=new THREE.Mesh(o.geometry,stMat); } c.matrixAutoUpdate=false; c.matrix.copy(o.matrixWorld); c.renderOrder=8; c.frustumCulled=false; c.raycast=()=>{}; return c; };
-    capGroup.add(mk(_backMat)); capGroup.add(mk(_frontMat));
-  });
-  scene.add(capGroup);
-  const b=S.bbox, sz=new THREE.Vector3(); b.getSize(sz); const cx=(b.min.x+b.max.x)/2, cz=(b.min.z+b.max.z)/2;
-  capPlane=new THREE.Mesh(new THREE.PlaneGeometry(sz.x*1.3+2, sz.z*1.3+2), _capMat);
-  capPlane.rotation.x=-Math.PI/2; capPlane.position.set(cx, ceilPlane.constant-0.002, cz);
-  capPlane.renderOrder=9; capPlane.frustumCulled=false; capPlane.raycast=()=>{};
-  scene.add(capPlane); capKey=S.fileKey;
+    const gv=(vi,out,MM)=>out.fromBufferAttribute(pos,vi).applyMatrix4(MM);
+    const runMat=(MM)=>{ for(let t=0;t<triN;t++){ if(--budget<0) return; const i=t*3; gv(idx?idx.getX(i):i,a,MM); gv(idx?idx.getX(i+1):i+1,b,MM); gv(idx?idx.getX(i+2):i+2,c,MM); addTri(a,b,c);} };
+    if(o.isInstancedMesh){ const im=new THREE.Matrix4(), MM=new THREE.Matrix4(); for(let k=0;k<o.count;k++){ o.getMatrixAt(k,im); MM.multiplyMatrices(o.matrixWorld,im); runMat(MM); if(budget<0)break; } }
+    else runMat(o.matrixWorld);
+    if(budget<0) break;
+  }
+  if(!segs.length) return;
+  const q=v=>Math.round(v*1000), key=(x,z)=>q(x)+'_'+q(z);
+  const adj=new Map(), used=new Array(segs.length).fill(false);
+  segs.forEach((s,i)=>{ const k1=key(s[0],s[1]),k2=key(s[2],s[3]); if(k1===k2) return; if(!adj.has(k1))adj.set(k1,[]); if(!adj.has(k2))adj.set(k2,[]); adj.get(k1).push({i,to:k2,pt:[s[2],s[3]]}); adj.get(k2).push({i,to:k1,pt:[s[0],s[1]]}); });
+  const loops=[];
+  for(let i=0;i<segs.length;i++){ if(used[i]) continue;
+    const startK=key(segs[i][0],segs[i][1]); const loop=[[segs[i][0],segs[i][1]]]; let nextK=key(segs[i][2],segs[i][3]), nextPt=[segs[i][2],segs[i][3]]; used[i]=true; let guard=0;
+    while(guard++<200000){ loop.push(nextPt); if(nextK===startK) break; const cand=(adj.get(nextK)||[]).find(e=>!used[e.i]); if(!cand) break; used[cand.i]=true; nextK=cand.to; nextPt=cand.pt; }
+    if(loop.length>=4) loops.push(loop);
+  }
+  if(!loops.length) return;
+  const positions=[], y=planeY-0.003;
+  for(const loop of loops){
+    const contour=loop.map(p=>new THREE.Vector2(p[0],p[1]));
+    let faces; try{ faces=THREE.ShapeUtils.triangulateShape(contour,[]); }catch(e){ continue; }
+    for(const f of faces) for(const vi of f){ const v=contour[vi]; positions.push(v.x,y,v.y); }
+  }
+  if(!positions.length) return;
+  const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  capMesh=new THREE.Mesh(geo,_capMat); capMesh.renderOrder=9; capMesh.frustumCulled=false; capMesh.raycast=()=>{};
+  scene.add(capMesh); capKey=S.fileKey; capCutY=planeY;
 }
-function showCaps(){ if(S.ceiling&&S.capFill){ if(capKey!==S.fileKey||!capGroup) buildCaps(); else { capPlane.position.y=ceilPlane.constant-0.002; capGroup.visible=true; capPlane.visible=true; } } else { if(capGroup) capGroup.visible=false; if(capPlane) capPlane.visible=false; } markDirty(); }
+function showCaps(){ if(S.ceiling&&S.capFill){ if(capKey!==S.fileKey||capCutY!==ceilPlane.constant||!capMesh) buildSectionFill(); else capMesh.visible=true; } else if(capMesh) capMesh.visible=false; markDirty(); }
 { const _setC=setCeiling; setCeiling=function(on){ _setC(on); showCaps(); }; }
 { const _sm=setModel; setModel=function(){ clearCaps(); return _sm.apply(this,arguments); }; }
 
@@ -2432,7 +2450,7 @@ function showCaps(){ if(S.ceiling&&S.capFill){ if(capKey!==S.fileKey||!capGroup)
   const bar=document.createElement('div'); bar.id='ceilBar'; bar.hidden=true;
   bar.innerHTML='<span class="cl">높이</span><span class="cr" id="ceilVal">12%</span><input type="range" id="ceilRange" min="2" max="60" value="12" aria-label="자르는 높이"><button type="button" id="ceilFill" aria-pressed="false">채우기</button>';
   stage.appendChild(bar);
-  const apply=()=>{ const v=+$('#ceilRange').value; S.ceilCut=v/100; $('#ceilVal').textContent=v+'%'; if(S.ceiling){ ceilPlane.constant=ceilHeight(); if(typeof capPlane!=='undefined'&&capPlane) capPlane.position.y=ceilPlane.constant-0.002; applySection(); markDirty(); } };
+  const apply=()=>{ const v=+$('#ceilRange').value; S.ceilCut=v/100; $('#ceilVal').textContent=v+'%'; if(S.ceiling){ ceilPlane.constant=ceilHeight(); applySection(); if(typeof showCaps==='function') showCaps(); markDirty(); } };
   $('#ceilRange').addEventListener('input',apply);
   $('#ceilFill').onclick=()=>{ S.capFill=!S.capFill; $('#ceilFill').setAttribute('aria-pressed',!!S.capFill); if(typeof showCaps==='function') showCaps(); toast(S.capFill?'잘린 단면을 채웁니다. 벽이 이상하게 채워지면 다시 눌러 끄세요.':'단면 채우기를 껐습니다.',2400); };
   window.__ceilBar=on=>{ bar.hidden=!on; };
