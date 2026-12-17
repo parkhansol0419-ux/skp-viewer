@@ -123,6 +123,12 @@ body.marking #quickCam{display:none}
 #whatsnew .vg p::before{content:"";position:absolute;left:3px;top:9px;width:5px;height:5px;border-radius:50%;background:#b8b6c0}
 #whatsnew .wf{flex:none;padding:12px 18px;border-top:1px solid var(--line)}
 #whatsnew .wf button{width:100%;height:50px;border:0;border-radius:14px;background:#2F2E33;color:#fff;font:inherit;font-size:16px;font-weight:700}
+
+#ceilBar{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:10px;background:rgba(47,46,51,.92);color:#fff;border-radius:16px;padding:8px 14px;max-width:calc(100% - 24px)}
+#ceilBar .cl,#ceilBar .cr{font-size:13px;font-weight:600;white-space:nowrap}
+#ceilBar input[type=range]{width:130px}
+#ceilBar #ceilFill{border:0;border-radius:12px;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-size:13px;font-weight:700;height:32px;padding:0 12px}
+#ceilBar #ceilFill[aria-pressed=true]{background:#fff;color:#1f1e24}
 </style></head><body>
 <title>SKP Viewer by 박소장</title>
 <style>@font-face{font-family:"Pretendard Variable";font-weight:45 920;font-style:normal;font-display:swap;src:url(fonts/PretendardVariable.woff2) format("woff2-variations")}
@@ -618,7 +624,7 @@ if(typeof THREE==='undefined'){ $('#hint').hidden=false; $('#hint').textContent=
 /* the closest the camera draws. Too small wastes depth precision and tablets then flicker
    between surfaces that sit close together (fridge doors, panels), so keep it at 5 cm or more. */
 const NEAR=0.05;
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true,depth:true,powerPreference:"high-performance"});
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,depth:true,stencil:true,powerPreference:"high-performance"});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 renderer.outputEncoding=THREE.sRGBEncoding;
 const scene=new THREE.Scene();
@@ -2309,7 +2315,11 @@ setTimeout(()=>{
 
 /* ===== 천장 제거 토글 (메뉴 밖, 벽 막기 위) ===== */
 S.ceiling=false; const ceilPlane=new THREE.Plane(new THREE.Vector3(0,-1,0),0);
-function ceilHeight(){ const b=S.bbox; const h=b.max.y-b.min.y; return b.max.y-Math.min(Math.max(h*0.06,0.25),0.6); }
+function ceilHeight(){ const b=S.bbox, H=Math.max(b.max.y-b.min.y,0.1);
+  // S.ceilCut: 0이면 천장 바로 아래, 1이면 바닥 근처. 기본 0.12 (천장 아래 12%)
+  const f=(typeof S.ceilCut==='number')?S.ceilCut:0.12;
+  return b.max.y-Math.max(0.05,H*f);
+}
 function setCeiling(on){ S.ceiling=on; if(on) ceilPlane.constant=ceilHeight(); applySection(); syncRail(); markDirty(); }
 (function(){
   const rCol=$('#rCol'); if(!rCol) return;
@@ -2340,9 +2350,10 @@ function setCeiling(on){ S.ceiling=on; if(on) ceilPlane.constant=ceilHeight(); a
 })();
 
 
-const APP_VERSION='1.27';
+const APP_VERSION='1.28';
 const CHANGELOG=[
- ['1.27',['천장을 열면 잘린 벽의 단면을 채워서 보여 줍니다.']],
+ ['1.28',['천장을 열 때 자르는 높이를 슬라이더로 맞출 수 있습니다.','잘린 단면을 짙은 색으로 채우는 "채우기" 버튼을 넣었습니다. 벽 방향이 깨끗한 모델에서 잘 보입니다.']],
+ ['1.27',['천장을 열면 잘린 벽의 단면을 채웁니다.']],
  ['1.26',['수동 업데이트 확인 버튼을 추가했습니다.','업데이트 후 새로운 기능을 한 번 안내합니다.']],
  ['1.25',['천장 제거 버튼을 추가했습니다. 위에서 집 안을 볼 수 있습니다.','별표를 눌러도 파일이 열리지 않고 고정만 됩니다.','새 파일을 찾는 새로고침 버튼을 추가했습니다.']],
  ['1.24',['더보기에 도움말(사용법)을 추가했습니다.']],
@@ -2383,7 +2394,7 @@ const _backMat=new THREE.MeshBasicMaterial(Object.assign({side:THREE.BackSide},_
 _backMat.stencilFail=_backMat.stencilZFail=_backMat.stencilZPass=THREE.IncrementWrapStencilOp;
 const _frontMat=new THREE.MeshBasicMaterial(Object.assign({side:THREE.FrontSide},_stB));
 _frontMat.stencilFail=_frontMat.stencilZFail=_frontMat.stencilZPass=THREE.DecrementWrapStencilOp;
-const _capMat=new THREE.MeshBasicMaterial({color:0xcdc7ba,side:THREE.DoubleSide});
+const _capMat=new THREE.MeshBasicMaterial({color:0x33363b,side:THREE.DoubleSide});
 _capMat.stencilWrite=true; _capMat.stencilRef=0; _capMat.stencilFunc=THREE.NotEqualStencilFunc;
 _capMat.stencilFail=_capMat.stencilZFail=_capMat.stencilZPass=THREE.ReplaceStencilOp;
 let capGroup=null, capPlane=null, capKey=null;
@@ -2405,12 +2416,22 @@ function buildCaps(){
   capPlane.renderOrder=9; capPlane.frustumCulled=false; capPlane.raycast=()=>{};
   scene.add(capPlane); capKey=S.fileKey;
 }
-{ const _setC=setCeiling; setCeiling=function(on){ _setC(on);
-    if(on){ if(capKey!==S.fileKey||!capGroup){ buildCaps(); } else { capPlane.position.y=ceilPlane.constant-0.002; capGroup.visible=true; capPlane.visible=true; } }
-    else { if(capGroup) capGroup.visible=false; if(capPlane) capPlane.visible=false; }
-    markDirty();
-  }; }
+function showCaps(){ if(S.ceiling&&S.capFill){ if(capKey!==S.fileKey||!capGroup) buildCaps(); else { capPlane.position.y=ceilPlane.constant-0.002; capGroup.visible=true; capPlane.visible=true; } } else { if(capGroup) capGroup.visible=false; if(capPlane) capPlane.visible=false; } markDirty(); }
+{ const _setC=setCeiling; setCeiling=function(on){ _setC(on); showCaps(); }; }
 { const _sm=setModel; setModel=function(){ clearCaps(); return _sm.apply(this,arguments); }; }
+
+
+/* 천장 자르는 높이 슬라이더 (천장이 켜져 있을 때만 표시) */
+(function(){
+  const bar=document.createElement('div'); bar.id='ceilBar'; bar.hidden=true;
+  bar.innerHTML='<span class="cl">천장 아래</span><input type="range" id="ceilRange" min="2" max="60" value="12" aria-label="자르는 높이"><span class="cr" id="ceilVal">12%</span><button type="button" id="ceilFill" aria-pressed="false">채우기</button>';
+  stage.appendChild(bar);
+  const apply=()=>{ const v=+$('#ceilRange').value; S.ceilCut=v/100; $('#ceilVal').textContent=v+'%'; if(S.ceiling){ ceilPlane.constant=ceilHeight(); if(typeof capPlane!=='undefined'&&capPlane) capPlane.position.y=ceilPlane.constant-0.002; applySection(); markDirty(); } };
+  $('#ceilRange').addEventListener('input',apply);
+  $('#ceilFill').onclick=()=>{ S.capFill=!S.capFill; $('#ceilFill').setAttribute('aria-pressed',!!S.capFill); if(typeof showCaps==='function') showCaps(); toast(S.capFill?'잘린 단면을 채웁니다. 벽이 이상하게 채워지면 다시 눌러 끄세요.':'단면 채우기를 껐습니다.',2400); };
+  window.__ceilBar=on=>{ bar.hidden=!on; };
+})();
+{ const _sc=setCeiling; setCeiling=function(on){ _sc(on); if(window.__ceilBar) window.__ceilBar(on); }; }
 
 // Files handed to the app from another app (카톡, 내 파일 › 다른 앱으로 열기)
 async function openIncoming(){
