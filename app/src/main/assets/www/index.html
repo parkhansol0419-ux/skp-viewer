@@ -109,6 +109,20 @@ body.marking #quickCam{display:none}
 #fRefresh{flex:none;width:44px;height:40px;margin-top:6px;border:1px solid #dcdbe1;border-radius:10px;background:#fff;display:grid;place-items:center;color:#3a3940}
 #fRefresh svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #fRefresh.spin svg{animation:spin .8s linear infinite}
+
+#whatsnew{position:absolute;inset:0;z-index:32;background:var(--canvas);display:flex;flex-direction:column}
+#whatsnew .wh{flex:none;height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 18px;border-bottom:1px solid var(--line)}
+#whatsnew .wh b{font-size:18px;font-weight:700}
+#whatsnew .wh button{width:40px;height:40px;border:0;border-radius:50%;background:#ebeaf0;font-size:17px;color:#3a3940}
+#whatsnew .wb{flex:1;overflow-y:auto;padding:4px 18px 16px}
+#whatsnew .vg{padding:16px 0;border-bottom:1px solid var(--line)}
+#whatsnew .vg h4{margin:0 0 8px;font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px}
+#whatsnew .vg .tag{background:#2F2E33;color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px}
+#whatsnew .vg.new .tag{background:#e5322d}
+#whatsnew .vg p{margin:5px 0;font-size:14px;line-height:1.6;color:#3a3940;padding-left:16px;position:relative}
+#whatsnew .vg p::before{content:"";position:absolute;left:3px;top:9px;width:5px;height:5px;border-radius:50%;background:#b8b6c0}
+#whatsnew .wf{flex:none;padding:12px 18px;border-top:1px solid var(--line)}
+#whatsnew .wf button{width:100%;height:50px;border:0;border-radius:14px;background:#2F2E33;color:#fff;font:inherit;font-size:16px;font-weight:700}
 </style></head><body>
 <title>SKP Viewer by 박소장</title>
 <style>@font-face{font-family:"Pretendard Variable";font-weight:45 920;font-style:normal;font-display:swap;src:url(fonts/PretendardVariable.woff2) format("woff2-variations")}
@@ -2276,8 +2290,9 @@ setTimeout(()=>{
   let guided=false; try{ guided=localStorage.getItem(GUIDED)==='1'; }catch(e){}
   const incoming=(typeof APP!=='undefined'&&APP&&window.AndroidBridge&&window.AndroidBridge.hasIncoming&&window.AndroidBridge.hasIncoming());
   if(incoming) return;
-  if(!guided) showGuide(false);
-  else if(!recentList().length) showStart();
+  if(!guided){ showGuide(false); try{ localStorage.setItem('skpviewer:seenver',APP_VERSION); }catch(e){} return; }
+  if(window.__seenVer && window.__seenVer()!==APP_VERSION){ showWhatsNew(); return; }
+  if(!recentList().length) showStart();
 }, 200);
 
 
@@ -2322,6 +2337,42 @@ function setCeiling(on){ S.ceiling=on; if(on) ceilPlane.constant=ceilHeight(); a
   const lock=$('#hLock'); const anchor=lock?lock.previousElementSibling:null;
   if(anchor&&anchor.parentNode){ anchor.parentNode.insertBefore(sub,anchor); anchor.parentNode.insertBefore(b,anchor); }
   else { sec.parentNode.appendChild(sub); sec.parentNode.appendChild(b); }
+})();
+
+
+const APP_VERSION='1.26';
+const CHANGELOG=[
+ ['1.26',['수동 업데이트 확인 버튼을 추가했습니다.','업데이트 후 새로운 기능을 한 번 안내합니다.']],
+ ['1.25',['천장 제거 버튼을 추가했습니다. 위에서 집 안을 볼 수 있습니다.','별표를 눌러도 파일이 열리지 않고 고정만 됩니다.','새 파일을 찾는 새로고침 버튼을 추가했습니다.']],
+ ['1.24',['더보기에 도움말(사용법)을 추가했습니다.']],
+ ['1.23',['처음 화면과 30초 사용 안내를 추가했습니다.','자주 여는 현장을 고정할 수 있습니다.','최근 연 모델을 그림으로 보여 줍니다.','도면을 보는 동안 화면이 꺼지지 않습니다.','화면을 바로 공유하는 빠른 사진 버튼을 추가했습니다.','큰 파일을 열 때 진행률을 표시합니다.']],
+ ['1.22',['벽 막기가 앱을 켤 때마다 꺼진 상태로 시작합니다.']],
+ ['1.21',['캡처 색을 펜과 팔레트로 고를 수 있습니다.','메뉴에 닫기 버튼과 사용 중인 도구 종료 버튼을 추가했습니다.']],
+ ['1.17',['자주 쓰지 않는 기능을 더보기로 모았습니다.','문구를 갤럭시 스타일로 정리했습니다.']],
+ ['1.15',['선만 보기와 흑백 스타일을 추가했습니다.','눈높이에서 걷는 기능을 추가했습니다.','장면에 확인 표시와 메모를 남길 수 있습니다.','앱 잠금 비밀번호를 추가했습니다.','유리 색을 실제와 가깝게 맞췄습니다.']],
+ ['1.13',['단면이 켜지면 화면에 표시합니다.','면적 재기를 추가했습니다.','측정 기록을 공유할 수 있습니다.','화면에 펜으로 표시하고 저장하거나 공유합니다.']],
+ ['1.10',['가까이 붙은 면이 깨져 보이던 문제를 고쳤습니다.']],
+ ['1.9',['원근 투영과 평행 투영을 바꿀 때 화면이 튀던 문제를 고쳤습니다.']],
+ ['1.6',['휴대폰에 있는 skp 파일을 목록에서 바로 열 수 있습니다.']],
+ ['1.4',['새 버전이 나오면 앱에서 알리고 바로 설치합니다.']],
+ ['1.1',['갤럭시탭용 skp 뷰어 첫 버전입니다.']],
+];
+
+/* ===== 새로운 기능(업데이트 소식): 업데이트 후 한 번 표시 ===== */
+(function(){
+  const w=document.createElement('div'); w.id='whatsnew'; w.hidden=true;
+  const body=CHANGELOG.map(([v,ls],idx)=>'<div class="vg'+(idx===0?' new':'')+'"><h4><span class="tag">'+(idx===0?'새 버전 ':'')+v+'</span></h4>'+ls.map(x=>'<p>'+x+'</p>').join('')+'</div>').join('');
+  w.innerHTML='<div class="wh"><b>새로운 기능</b><button type="button" id="wnX" aria-label="닫기">\u2715</button></div><div class="wb">'+body+'</div><div class="wf"><button type="button" id="wnOk">확인</button></div>';
+  stage.appendChild(w);
+  const close=()=>{ w.hidden=true; try{ localStorage.setItem('skpviewer:seenver',APP_VERSION); }catch(e){} };
+  $('#wnX').onclick=close; $('#wnOk').onclick=close;
+  window.showWhatsNew=()=>{ w.querySelector('.wb').scrollTop=0; w.hidden=false; };
+  window.__seenVer=()=>{ try{ return localStorage.getItem('skpviewer:seenver'); }catch(e){ return null; } };
+})();
+// 더보기에 "새로운 기능" 버튼
+(function(){ const h=$('#howto'); if(!h) return; const b=document.createElement('button'); b.type='button'; b.className='dr'; b.id='wnOpen';
+  b.innerHTML='<svg class="ic" viewBox="0 0 44 44"><path d="M22 6l4 10 11 1-8 7 2 11-9-6-9 6 2-11-8-7 11-1z"/></svg><span class="lb">새로운 기능</span>';
+  b.onclick=()=>{ openDrawer(null); showWhatsNew(); }; h.parentNode.insertBefore(b,h.nextSibling);
 })();
 
 // Files handed to the app from another app (카톡, 내 파일 › 다른 앱으로 열기)
