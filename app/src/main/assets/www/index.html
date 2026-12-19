@@ -2354,8 +2354,9 @@ function setCeiling(on){ S.ceiling=on; if(on) ceilPlane.constant=ceilHeight(); a
 })();
 
 
-const APP_VERSION='1.31';
+const APP_VERSION='1.32';
 const CHANGELOG=[
+ ['1.32',['단면 채우기 방식을 바꿨습니다. 바닥에 큰 삼각형이 생기던 문제를 고쳤고, 두께가 얇은 벽 단면만 채웁니다.','채우기 색을 다크그레이와 빨강 두 가지로 정리했습니다.']],
  ['1.31',['단면 채우기를 벽 하나씩 찾는 방식으로 다시 만들었습니다. 더 많은 벽 단면이 채워집니다.','채우기 기본 색을 진한 회색으로 바꿨습니다.','채우기 색을 고를 수 있는 색상 버튼을 넣었습니다.']],
  ['1.30',['천장 채우기를 다시 만들었습니다. 이제 잘린 벽 단면만 정확히 채웁니다. 가구나 바닥은 채우지 않습니다.']],
  ['1.29',['천장 채우기가 바닥까지 채우던 문제를 고쳤습니다. 이제 잘린 벽 단면만 채웁니다.','천장 높이 조절 막대를 세로로 바꿨습니다.','안내 문구가 버튼 클릭을 막던 문제를 고쳤습니다.']],
@@ -2396,29 +2397,90 @@ const CHANGELOG=[
 
 
 /* ===== 천장 열 때 잘린 벽 단면 채우기 (벽을 하나씩 찾아 채움) ===== */
-const CAP_COLORS=['#4a4e52','#2b2d30','#000000','#9aa0a6'];
-S.capColor = localStorage.getItem('skpviewer:capcolor') || CAP_COLORS[0];
+const CAP_COLORS=['#4a4e52','#d93a3a'];
+S.capColor = localStorage.getItem('skpviewer:capcolor'); if(!CAP_COLORS.includes(S.capColor)) S.capColor=CAP_COLORS[0];
 const _capMat=new THREE.MeshBasicMaterial({color:new THREE.Color(S.capColor),side:THREE.DoubleSide});
 let capMesh=null, capKey=null, capCutY=null;
 function clearCaps(){ if(capMesh){ scene.remove(capMesh); if(capMesh.geometry) capMesh.geometry.dispose(); capMesh=null; } capKey=null; capCutY=null; }
-function _traceLoops(segs){
+function _sectionTris(segs){
   if(!segs.length) return [];
-  const q=v=>Math.round(v*1000), key=(x,z)=>q(x)+'_'+q(z);
-  const adj=new Map(), used=new Array(segs.length).fill(false);
-  segs.forEach((s,i)=>{ const k1=key(s[0],s[1]),k2=key(s[2],s[3]); if(k1===k2) return; if(!adj.has(k1))adj.set(k1,[]); if(!adj.has(k2))adj.set(k2,[]); adj.get(k1).push({i,to:k2,pt:[s[2],s[3]]}); adj.get(k2).push({i,to:k1,pt:[s[0],s[1]]}); });
-  const loops=[];
-  for(let i=0;i<segs.length;i++){ if(used[i]) continue;
-    const startK=key(segs[i][0],segs[i][1]); const loop=[[segs[i][0],segs[i][1]]]; let nextK=key(segs[i][2],segs[i][3]), nextPt=[segs[i][2],segs[i][3]]; used[i]=true; let guard=0;
-    while(guard++<100000){ loop.push(nextPt); if(nextK===startK) break; const cand=(adj.get(nextK)||[]).find(e=>!used[e.i]); if(!cand) break; used[cand.i]=true; nextK=cand.to; nextPt=cand.pt; }
-    if(loop.length>=4) loops.push(loop);
+  const Q=1000, nodes=[], nmap=new Map();
+  const nid=(x,z)=>{ const k=Math.round(x*Q)+'_'+Math.round(z*Q); let i=nmap.get(k); if(i===undefined){ i=nodes.length; nodes.push([x,z]); nmap.set(k,i);} return i; };
+  const edges=[], ek=new Set();
+  const addE=(i,j)=>{ if(i===j) return; const k=i<j?i+'_'+j:j+'_'+i; if(ek.has(k)) return; ek.add(k); edges.push([i,j]); };
+  for(const s of segs) addE(nid(s[0],s[1]),nid(s[2],s[3]));
+  /* 교차점, 맞닿는 점에서 선을 쪼갬 */
+  const CELL=0.5, EPS=1e-6, TOL=0.0015, grid=new Map();
+  edges.forEach((e,ei)=>{ const A=nodes[e[0]],B=nodes[e[1]];
+    const x0=Math.floor((Math.min(A[0],B[0])-TOL)/CELL),x1=Math.floor((Math.max(A[0],B[0])+TOL)/CELL),z0=Math.floor((Math.min(A[1],B[1])-TOL)/CELL),z1=Math.floor((Math.max(A[1],B[1])+TOL)/CELL);
+    if((x1-x0+1)*(z1-z0+1)>20000) return;
+    for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){ const k=x+','+z; let l=grid.get(k); if(!l){l=[];grid.set(k,l);} l.push(ei); } });
+  const splits=edges.map(()=>[]);
+  const onSeg=(ei,n)=>{ const i=edges[ei][0],j=edges[ei][1]; if(n===i||n===j) return; const A=nodes[i],B=nodes[j],P=nodes[n]; const dx=B[0]-A[0],dz=B[1]-A[1],L2=dx*dx+dz*dz; if(L2<1e-12) return; const t=((P[0]-A[0])*dx+(P[1]-A[1])*dz)/L2; if(t<=EPS||t>=1-EPS) return; const ex=A[0]+dx*t-P[0],ez=A[1]+dz*t-P[1]; if(ex*ex+ez*ez<TOL*TOL) splits[ei].push([t,n]); };
+  const seen=new Set();
+  for(const l of grid.values()){ if(l.length<2) continue;
+    for(let p=0;p<l.length;p++) for(let q=p+1;q<l.length;q++){
+      const e1=l[p],e2=l[q], pk=e1<e2?e1*1e7+e2:e2*1e7+e1; if(seen.has(pk)) continue; seen.add(pk);
+      const i1=edges[e1][0],j1=edges[e1][1],i2=edges[e2][0],j2=edges[e2][1];
+      onSeg(e1,i2); onSeg(e1,j2); onSeg(e2,i1); onSeg(e2,j1);
+      if(i1===i2||i1===j2||j1===i2||j1===j2) continue;
+      const A=nodes[i1],B=nodes[j1],C=nodes[i2],D=nodes[j2];
+      const rx=B[0]-A[0],rz=B[1]-A[1],sx=D[0]-C[0],sz=D[1]-C[1],den=rx*sz-rz*sx; if(Math.abs(den)<1e-12) continue;
+      const qx=C[0]-A[0],qz=C[1]-A[1],t=(qx*sz-qz*sx)/den,u=(qx*rz-qz*rx)/den;
+      if(t<=EPS||t>=1-EPS||u<=EPS||u>=1-EPS) continue;
+      const n=nid(A[0]+rx*t,A[1]+rz*t); splits[e1].push([t,n]); splits[e2].push([u,n]);
+    } }
+  const fe=[], ek2=new Set();
+  const add2=(i,j)=>{ if(i===j) return; const k=i<j?i+'_'+j:j+'_'+i; if(ek2.has(k)) return; ek2.add(k); fe.push([i,j]); };
+  edges.forEach((e,ei)=>{ const sp=splits[ei]; if(!sp.length){ add2(e[0],e[1]); return; } sp.sort((x,y)=>x[0]-y[0]); let prev=e[0]; for(const s of sp){ if(s[1]!==prev){ add2(prev,s[1]); prev=s[1]; } } add2(prev,e[1]); });
+  /* 끊긴 선 정리 */
+  const N=nodes.length, adj=Array.from({length:N},()=>[]);
+  fe.forEach((e,k)=>{ adj[e[0]].push(k); adj[e[1]].push(k); });
+  const alive=new Uint8Array(fe.length).fill(1), deg=new Int32Array(N);
+  for(let n=0;n<N;n++) deg[n]=adj[n].length;
+  const st=[]; for(let n=0;n<N;n++) if(deg[n]===1) st.push(n);
+  while(st.length){ const n=st.pop(); if(deg[n]!==1) continue; for(const k of adj[n]) if(alive[k]){ alive[k]=0; deg[n]--; const o=fe[k][0]===n?fe[k][1]:fe[k][0]; deg[o]--; if(deg[o]===1) st.push(o); break; } }
+  /* 면 찾기 (왼쪽이 면) */
+  const outs=Array.from({length:N},()=>[]);
+  fe.forEach((e,k)=>{ if(!alive[k]) return; outs[e[0]].push(2*k); outs[e[1]].push(2*k+1); });
+  const from=h=>(h&1)?fe[h>>1][1]:fe[h>>1][0], to=h=>(h&1)?fe[h>>1][0]:fe[h>>1][1];
+  const ang=new Float64Array(fe.length*2), pos=new Int32Array(fe.length*2);
+  for(let n=0;n<N;n++){ const o=outs[n]; if(!o.length) continue; const P=nodes[n]; for(const h of o){ const T=nodes[to(h)]; ang[h]=Math.atan2(T[1]-P[1],T[0]-P[0]); } o.sort((x,y)=>ang[x]-ang[y]); for(let r=0;r<o.length;r++) pos[o[r]]=r; }
+  const next=h=>{ const o=outs[to(h)], r=pos[h^1]; return o[(r-1+o.length)%o.length]; };
+  const used=new Uint8Array(fe.length*2), cyc=[];
+  for(let k=0;k<fe.length;k++){ if(!alive[k]) continue; for(const h0 of [2*k,2*k+1]){ if(used[h0]) continue; const c=[]; let h=h0,g=0; while(!used[h]&&g++<500000){ used[h]=1; c.push(from(h)); h=next(h); } if(h===h0&&c.length>=3) cyc.push(c); } }
+  const info=cyc.map(c=>{ let A=0,P=0,mx=1e9,mz=1e9,Mx=-1e9,Mz=-1e9,bl=-1,bi=0; for(let r=0;r<c.length;r++){ const p=nodes[c[r]],q=nodes[c[(r+1)%c.length]]; A+=p[0]*q[1]-q[0]*p[1]; const l=Math.hypot(q[0]-p[0],q[1]-p[1]); P+=l; if(l>bl){bl=l;bi=r;} if(p[0]<mx)mx=p[0]; if(p[0]>Mx)Mx=p[0]; if(p[1]<mz)mz=p[1]; if(p[1]>Mz)Mz=p[1]; } return {c,A:A/2,P,mx,mz,Mx,Mz,bi,holes:[]}; });
+  const outer=info.filter(f=>f.A>1e-7);
+  const inside=(f,x,z)=>{ if(x<f.mx||x>f.Mx||z<f.mz||z>f.Mz) return false; let ins=false; const c=f.c; for(let r=0,s=c.length-1;r<c.length;s=r++){ const a=nodes[c[r]],b=nodes[c[s]]; if(((a[1]>z)!==(b[1]>z))&&(x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])) ins=!ins; } return ins; };
+  for(const f of info){ if(f.A>=-1e-7) continue;
+    const p=nodes[f.c[f.bi]], q=nodes[f.c[(f.bi+1)%f.c.length]], dx=q[0]-p[0], dz=q[1]-p[1], l=Math.hypot(dx,dz)||1, off=Math.min(0.001,l*0.1);
+    const tx=(p[0]+q[0])/2-dz/l*off, tz=(p[1]+q[1])/2+dx/l*off;
+    let best=null; for(const o of outer){ if(best&&o.A>=best.A) continue; if(inside(o,tx,tz)) best=o; }
+    if(best) best.holes.push(f); }
+  /* 두께가 얇은 면(벽)만 채움 */
+  const out=[];
+  for(const f of outer){
+    let area=f.A, per=f.P; for(const h of f.holes){ area+=h.A; per+=h.P; }
+    if(area<2e-4) continue;
+    if(2*area/per>0.32) continue;
+    const contour=f.c.map(n=>new THREE.Vector2(nodes[n][0],nodes[n][1]));
+    const holes=f.holes.map(h=>h.c.map(n=>new THREE.Vector2(nodes[n][0],nodes[n][1])));
+    let faces; try{ faces=THREE.ShapeUtils.triangulateShape(contour,holes); }catch(e){ continue; }
+    const all=contour.concat(...holes); let ta=0; const tmp=[];
+    for(const t of faces){ const a=all[t[0]],b=all[t[1]],c=all[t[2]]; if(!a||!b||!c) continue; ta+=Math.abs((b.x-a.x)*(c.y-a.y)-(c.x-a.x)*(b.y-a.y))/2; tmp.push(a.x,a.y,b.x,b.y,c.x,c.y); }
+    if(ta>area*1.15+1e-3) continue;
+    for(const v of tmp) out.push(v);
   }
-  return loops;
+  return out;
 }
 function buildSectionFill(){
   clearCaps();
-  const planeY=ceilPlane.constant, positions=[], y=planeY-0.003;
+  const planeY=ceilPlane.constant, Y=planeY-0.003;
   const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();
-  let budget=3000000;
+  const segs=[]; let budget=3000000;
+  const addTri=(A,B,C)=>{ const da=A.y-planeY,db=B.y-planeY,dc=C.y-planeY,pts=[];
+    const E=(P,Q2,dp,dq)=>{ if((dp>1e-6)!==(dq>1e-6)&&Math.abs(dp-dq)>1e-12){ const t=dp/(dp-dq); pts.push(P.x+(Q2.x-P.x)*t,P.z+(Q2.z-P.z)*t); } };
+    E(A,B,da,db); E(B,C,db,dc); E(C,A,dc,da); if(pts.length===4) segs.push(pts); };
   for(const o of S.meshes){
     const g=o.geometry, pos=g&&g.attributes&&g.attributes.position; if(!pos) continue;
     const mats=Array.isArray(o.material)?o.material:[o.material];
@@ -2426,25 +2488,22 @@ function buildSectionFill(){
     const idx=g.index, triN=(idx?idx.count:pos.count)/3;
     o.updateWorldMatrix(true,false);
     const gv=(vi,out,MM)=>out.fromBufferAttribute(pos,vi).applyMatrix4(MM);
-    const segs=[];
-    const addTri=(A,B,C)=>{ const da=A.y-planeY,db=B.y-planeY,dc=C.y-planeY,pts=[];
-      const E=(P,Q,dp,dq)=>{ if((dp>1e-6)!==(dq>1e-6)&&Math.abs(dp-dq)>1e-12){ const t=dp/(dp-dq); pts.push(P.x+(Q.x-P.x)*t); pts.push(P.z+(Q.z-P.z)*t); } };
-      E(A,B,da,db); E(B,C,db,dc); E(C,A,dc,da); if(pts.length===4) segs.push(pts); };
     const runMat=(MM)=>{ for(let t=0;t<triN;t++){ if(--budget<0) return; const i=t*3; gv(idx?idx.getX(i):i,a,MM); gv(idx?idx.getX(i+1):i+1,b,MM); gv(idx?idx.getX(i+2):i+2,c,MM); addTri(a,b,c);} };
     if(o.isInstancedMesh){ const im=new THREE.Matrix4(), MM=new THREE.Matrix4(); for(let k=0;k<o.count;k++){ o.getMatrixAt(k,im); MM.multiplyMatrices(o.matrixWorld,im); runMat(MM); if(budget<0)break; } }
     else runMat(o.matrixWorld);
-    const loops=_traceLoops(segs);
-    for(const loop of loops){ const contour=loop.map(pp=>new THREE.Vector2(pp[0],pp[1])); let faces; try{ faces=THREE.ShapeUtils.triangulateShape(contour,[]); }catch(e){ continue; } for(const f of faces) for(const vi of f){ const v=contour[vi]; positions.push(v.x,y,v.y); } }
     if(budget<0) break;
   }
   capKey=S.fileKey; capCutY=planeY;
-  if(!positions.length) return;
-  const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  let tri=[]; try{ tri=_sectionTris(segs); }catch(e){ console.warn('section',e); }
+  if(!tri.length) return;
+  const arr=new Float32Array(tri.length/2*3); for(let i=0,j=0;i<tri.length;i+=2){ arr[j++]=tri[i]; arr[j++]=Y; arr[j++]=tri[i+1]; }
+  const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(arr,3));
   capMesh=new THREE.Mesh(geo,_capMat); capMesh.renderOrder=9; capMesh.frustumCulled=false; capMesh.raycast=()=>{};
   scene.add(capMesh);
 }
 function updateCapColor(hex){ S.capColor=hex; _capMat.color.set(hex); try{localStorage.setItem('skpviewer:capcolor',hex);}catch(e){} markDirty(); }
-function showCaps(){ if(S.ceiling&&S.capFill){ if(capKey!==S.fileKey||capCutY!==ceilPlane.constant||!capMesh) buildSectionFill(); else if(capMesh) capMesh.visible=true; } else if(capMesh) capMesh.visible=false; markDirty(); }
+let _capTimer=0;
+function showCaps(){ clearTimeout(_capTimer); if(S.ceiling&&S.capFill){ if(capKey!==S.fileKey||capCutY!==ceilPlane.constant||!capMesh){ if(capMesh) capMesh.visible=false; _capTimer=setTimeout(()=>{ if(S.ceiling&&S.capFill){ buildSectionFill(); markDirty(); } },150); } else capMesh.visible=true; } else if(capMesh) capMesh.visible=false; markDirty(); }
 { const _setC=setCeiling; setCeiling=function(on){ _setC(on); showCaps(); }; }
 { const _sm=setModel; setModel=function(){ clearCaps(); return _sm.apply(this,arguments); }; }
 
