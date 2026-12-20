@@ -133,6 +133,32 @@ body.marking #quickCam{display:none}
 #ceilBar .cswrap{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:72px}
 #ceilBar .csw{width:26px;height:26px;border-radius:8px;border:2px solid rgba(255,255,255,.35);padding:0;cursor:pointer}
 #ceilBar .csw[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px #1f1e24,0 0 0 4px #fff}
+#qtyPanel{position:absolute;left:8px;right:8px;bottom:8px;z-index:9;max-height:52%;overflow:auto;background:#fff;color:#1f1e24;border-radius:22px;box-shadow:0 6px 24px rgba(0,0,0,.25);padding:14px 14px 16px;font-size:14px}
+@media (min-width:761px){#qtyPanel{left:auto;right:104px;width:400px}}
+#qtyPanel .qh{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+#qtyPanel .qh b{font-size:17px}
+#qClose{border:0;background:#f0eff4;color:#1f1e24;width:36px;height:36px;border-radius:18px;font-size:15px}
+#qtyPanel .qsrc{font-size:12.5px;color:#55545c;margin-bottom:10px;line-height:1.45}
+#qtyPanel .qrow{display:flex;gap:8px;margin-bottom:8px}
+#qtyPanel .qrow label{flex:1;min-width:0;display:flex;flex-direction:column;font-size:12px;color:#55545c;gap:4px}
+#qtyPanel input[type=number]{width:100%;box-sizing:border-box;border:1px solid #d9d8de;border-radius:12px;padding:9px 10px;font:inherit;font-size:15px;color:#1f1e24;background:#fafafc}
+#qtyPanel .qtabs,#qtyPanel .qseg{display:flex;gap:6px;margin:2px 0 10px}
+#qtyPanel .qtabs button,#qtyPanel .qseg button{flex:1;border:0;border-radius:14px;background:#f0eff4;color:#1f1e24;font:inherit;font-weight:700;font-size:13.5px;padding:10px 6px}
+#qtyPanel .qtabs button[aria-pressed=true],#qtyPanel .qseg button[aria-pressed=true]{background:#1f1e24;color:#fff}
+#qtyPanel .qsub{font-size:12.5px;font-weight:700;margin:2px 0 6px}
+#qtyPanel .qck{flex-direction:row!important;align-items:center;gap:8px!important;font-size:14px!important;color:#1f1e24!important;padding-top:18px}
+#qtyPanel .qck input{width:20px;height:20px;accent-color:#1f1e24}
+#qtyPanel .qres{background:#f5f4f8;border-radius:16px;padding:8px 12px;margin:4px 0 10px}
+#qtyPanel .qres .ln{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #e6e5ea}
+#qtyPanel .qres .ln:last-of-type{border-bottom:0}
+#qtyPanel .qres .ln b{font-size:17px;white-space:nowrap}
+#qtyPanel .qres small{display:block;color:#6a6970;font-size:11.5px;margin-top:2px}
+#qtyPanel .em{color:#6a6970;font-size:12.5px;padding:6px 0}
+#qtyPanel .qhb{display:flex;gap:8px;align-items:center}
+#qShare{border:0;border-radius:18px;background:#1f1e24;color:#fff;font:inherit;font-weight:700;font-size:13.5px;height:36px;padding:0 16px}
+#qSetBtn{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;border:0;border-radius:14px;background:#f0eff4;color:#1f1e24;font:inherit;font-size:12.5px;text-align:left;padding:10px 12px;margin-bottom:8px}
+#qSetBtn .qch{font-weight:700;white-space:nowrap;color:#1d6fe0}
+#qtyPanel .qsrc{margin-bottom:8px}
 </style></head><body>
 <title>SKP Viewer by 박소장</title>
 <style>@font-face{font-family:"Pretendard Variable";font-weight:45 920;font-style:normal;font-display:swap;src:url(fonts/PretendardVariable.woff2) format("woff2-variations")}
@@ -491,7 +517,7 @@ body.railOff #railShow{display:grid}
       <button type="button" id="railShow" aria-label="메뉴 펼치기" title="메뉴 펼치기"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/><path d="M4 4v16"/></svg></button><canvas id="c"></canvas><div id="areaLabels"></div><canvas id="markLayer" hidden></canvas><div id="modePill" hidden><b id="modeName"></b><button type="button" id="modeExit">종료</button></div><button type="button" id="cutChip" hidden></button><button type="button" id="hideChip" hidden></button><div id="selBar" hidden><b id="selName"></b><button type="button" id="selX" aria-label="선택 해제">✕</button></div><div id="walkPad" hidden>위아래로 끌면 앞뒤로 걷고, 좌우로 끌면 방향을 바꿉니다.</div><div id="shotView" hidden><div class="sv"><p id="svMsg"></p><img id="svImg" alt="캡처한 화면"><textarea id="svText" readonly hidden></textarea><button type="button" id="svClose">닫기</button></div></div><div id="markBar" hidden role="toolbar" aria-label="표시하기"><button type="button" class="mc on" data-c="#e5322d" style="--c:#e5322d" aria-label="빨강 펜"><svg viewBox="0 0 32 32"><path class="pb" d="M21.5 4.5l6 6L11 27l-7.5 1.5L5 21z"/><path class="pt" d="M5 21l6 6-7.5 1.5z"/><path class="pk" d="M18.5 7.5l6 6"/></svg></button><button type="button" class="mc" data-c="#1d6fe0" style="--c:#1d6fe0" aria-label="파랑 펜"><svg viewBox="0 0 32 32"><path class="pb" d="M21.5 4.5l6 6L11 27l-7.5 1.5L5 21z"/><path class="pt" d="M5 21l6 6-7.5 1.5z"/><path class="pk" d="M18.5 7.5l6 6"/></svg></button><button type="button" class="mc" data-c="#1f1e24" style="--c:#1f1e24" aria-label="검정 펜"><svg viewBox="0 0 32 32"><path class="pb" d="M21.5 4.5l6 6L11 27l-7.5 1.5L5 21z"/><path class="pt" d="M5 21l6 6-7.5 1.5z"/><path class="pk" d="M18.5 7.5l6 6"/></svg></button><button type="button" class="mc mpal" id="mkPal" data-c="" style="--c:#8a8992" aria-label="다른 색 선택"><svg viewBox="0 0 32 32"><path class="pal" d="M16 4C9.4 4 4 9 4 15.2c0 5.7 4.6 9.8 9.6 9.8 1.5 0 2.2-.9 2.2-2 0-1.3-1.2-1.8-1.2-3.2 0-1.3 1-2.2 2.4-2.2h3.4c4 0 7.6-2.9 7.6-7.2C28 8.4 22.6 4 16 4z"/><circle cx="9.5" cy="14" r="2" fill="#e5322d"/><circle cx="13" cy="9" r="2" fill="#f6a400"/><circle cx="19" cy="8.5" r="2" fill="#2fa84f"/><circle cx="23.5" cy="12.5" r="2" fill="#1d6fe0"/></svg><i class="pdot"></i></button><div id="palPop" hidden></div><span class="msep"></span><button type="button" id="mkUndo">실행 취소</button><button type="button" id="mkClear">모두 지우기</button><span class="msep"></span><button type="button" id="mkSave">복사</button><button type="button" id="mkShare" class="pri">공유</button><button type="button" id="mkClose">완료</button></div>
       <svg id="ov" aria-hidden="true"></svg>
       <div id="labels"></div>
-      <div id="drawer" hidden role="dialog" aria-labelledby="dTitle"><div class="dh" id="dTitle"></div><div class="db"><section class="ds" data-d="files" data-t="skp 파일 열기"><div class="frow"><input type="search" id="fSearch" placeholder="이름으로 찾기" autocomplete="off"><button type="button" id="fRefresh" aria-label="새 파일 찾기"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-1 5"/><path d="M20 5v6h-6"/></svg></button></div><div id="fList"></div><button type="button" class="dr" id="fOther"><span class="lb">다른 위치에서 선택 (드라이브 등)</span></button></section><section class="ds" data-d="home" data-t="홈"><div class="dfile"><b id="dFileName"></b><span id="dFileMeta" class="num"></span></div><a class="dr" id="dConv" href="convert.html" hidden style="text-decoration:none"><span class="lb">버전 변환 (2017로 낮추기)</span></a><div class="dsub">최근 연 모델</div><div id="dRecent"></div><div class="dsub">보안</div><button type="button" class="dr" id="hLock"><span class="lb">앱 잠금 비밀번호</span><span class="val" id="hLockV">사용 안 함</span></button></section><section class="ds" data-d="tools" data-t="툴"><button type="button" class="dr" id="tTape" role="menuitemradio" aria-checked="false"><svg class="ic" viewBox="0 0 44 44"><circle cx="25" cy="20" r="13"/><circle cx="25" cy="20" r="8"/><path d="M12 20v14H6M6 36h12"/></svg><span class="lb">줄자</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="tArea" role="menuitemradio" aria-checked="false"><svg class="ic" viewBox="0 0 44 44"><path d="M8 34V12l14-5 14 5v22z" stroke-dasharray="3 3"/><path d="M15 27l7-12 7 12z"/></svg><span class="lb">면적 (면을 탭)</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="tSect" role="menuitemradio" aria-checked="false"><svg class="ic" viewBox="0 0 44 44"><path d="M22 5v34M5 22h34M17 10l5-5 5 5M17 34l5 5 5-5M10 17l-5 5 5 5M34 17l5 5-5 5"/></svg><span class="lb">단면 이동</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="tSel" role="menuitemradio" aria-checked="false"><svg class="ic" viewBox="0 0 44 44"><path d="M9 6l25 13-11 3 9 13-4 3-9-13-7 8z"/></svg><span class="lb">선택</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><div class="dsub dsubrow">측정 기록<button type="button" id="mExport">공유</button></div><div id="dMeasures"></div><div class="dsub">단위 기본 설정</div><button type="button" class="dr" id="uFmt"><span class="lb">형식</span><span class=val>십진수</span></button><button type="button" class="dr" id="uUnit"><span class="lb">단위</span><span class=val>밀리미터</span></button><button type="button" class="dr" id="uDec"><span class="lb">소수점 이하 자릿수</span><span class=val>0mm</span></button></section><section class="ds" data-d="scenes" data-t="장면"><div class="dsub" style="margin-top:14px">애니메이션</div><button type="button" class="dr sw" id="scLoop" role="menuitemcheckbox" aria-checked="true"><span class="lb">반복</span><span class="bx"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></span></button><div class="dplay"><button type="button" id="scPrev" aria-label="이전 장면"><svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30"/><path d="M24 22v20M42 22L28 32l14 10z"/></svg></button><button type="button" id="scPlay" aria-label="재생"><svg width="98" height="98" viewBox="0 0 98 98"><circle cx="49" cy="49" r="46" stroke-width="2.4"/><path id="scPlayIc" d="M38 30v38l30-19z" stroke-width="2.4"/></svg></button><button type="button" id="scNext" aria-label="다음 장면"><svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30"/><path d="M40 22v20M22 22l14 10-14 10z"/></svg></button></div><div id="dScenes"></div><div class="dsub">내 장면 (메모)</div><div id="dMyViews"></div></section><section class="ds" data-d="tags" data-t="태그"><div id="dTags"></div></section><section class="ds" data-d="camera" data-t="카메라"><div class="dsub" style="margin-top:14px">투영</div><button type="button" class="dr" id="cPersp" role="menuitemradio" aria-checked="false"><span class="lb">원근 투영</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="cOrtho" role="menuitemradio" aria-checked="false"><span class="lb">평행 투영 (도면처럼)</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><div class="dsub">표준 보기</div><button type="button" class="dr" id="vTop" role="menuitemradio" aria-checked="false"><span class="lb">평면 (맨 위, 탑뷰)</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="vBottom" role="menuitemradio" aria-checked="false"><span class="lb">맨 아래</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="vFront" role="menuitemradio" aria-checked="false"><span class="lb">앞</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="vBack" role="menuitemradio" aria-checked="false"><span class="lb">뒤</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="vLeft" role="menuitemradio" aria-checked="false"><span class="lb">왼쪽</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="vRight" role="menuitemradio" aria-checked="false"><span class="lb">오른쪽</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="vIso" role="menuitemradio" aria-checked="false"><span class="lb">이소메트릭</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><div class="dsub">평면 방향</div><button type="button" class="dr" id="pH" role="menuitemradio" aria-checked="true"><span class="lb">가로로 길게</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="pV" role="menuitemradio" aria-checked="false"><span class="lb">세로로 길게</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><div class="dsub">시야 각도 (원근 투영일 때)</div><div class="fov"><span class="bub num" id="fovBub">45°</span><input type="range" id="fovRange" min="10" max="120" value="45" aria-label="시야"></div></section><section class="ds" data-d="view" data-t="뷰"><button type="button" class="dr sw" id="wCut" role="menuitemcheckbox" aria-checked="true"><span class="lb">단면 컷</span><span class="bx"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></span></button><button type="button" class="dr sw" id="wAxes" role="menuitemcheckbox" aria-checked="true"><span class="lb">축</span><span class="bx"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></span></button><button type="button" class="dr sw" id="wDims" role="menuitemcheckbox" aria-checked="true"><span class="lb">치수</span><span class="bx"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></span></button><button type="button" class="dr sw" id="wEdges" role="menuitemcheckbox" aria-checked="true"><span class="lb">가장자리 (모서리선)</span><span class="bx"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></span></button><button type="button" class="dr sw" id="wXray" role="menuitemcheckbox" aria-checked="false"><span class="lb">엑스레이 (면 비침)</span><span class="bx"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></span></button><div class="dsub">스타일</div><button type="button" class="dr" id="sBasic" role="menuitemradio" aria-checked="true"><span class="lb">기본 (색과 재질)</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="sLine" role="menuitemradio" aria-checked="false"><span class="lb">선만 보기 (흰 면)</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="sMono" role="menuitemradio" aria-checked="false"><span class="lb">흑백</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button></section><section class="ds" data-d="nav" data-t="탐색 도구 모음"><button type="button" class="dr" id="nOrbit" role="menuitemradio" aria-checked="false"><svg class="ic" viewBox="0 0 44 44"><path d="M22 8v28"/><path d="M15 15a6 6 0 1 0-1 10l3 3"/><path d="M29 15a6 6 0 1 1 1 10l-3 3"/></svg><span class="lb">궤도 (누른 곳 중심)</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="nLook" role="menuitemradio" aria-checked="false"><svg class="ic" viewBox="0 0 44 44"><path d="M4 22s7-10 18-10 18 10 18 10-7 10-18 10S4 22 4 22z"/><circle cx="22" cy="22" r="5"/></svg><span class="lb">둘러보기 (제자리 회전)</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="nWalk" role="menuitemradio" aria-checked="false"><svg class="ic" viewBox="0 0 44 44"><circle cx="23" cy="8" r="3.5"/><path d="M22 14l-5 9 6 4-2 11M22 14l6 7 6 1M17 23l-6 3M23 27l7 11"/></svg><span class="lb">걷기 (눈높이 1.6m)</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="nPan" role="menuitemradio" aria-checked="false"><svg class="ic" viewBox="0 0 44 44"><path d="M14 24V11a2.5 2.5 0 0 1 5 0v10M19 21V8a2.5 2.5 0 0 1 5 0v13M24 21V9a2.5 2.5 0 0 1 5 0v13M29 22v-8a2.5 2.5 0 0 1 5 0v12c0 7-4 12-11 12-5 0-8-3-11-8l-4-7a2.4 2.4 0 0 1 4-2l2 3"/></svg><span class="lb">이동(상하/좌우)</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="nZoom" role="menuitemradio" aria-checked="false"><svg class="ic" viewBox="0 0 44 44"><circle cx="18" cy="18" r="11"/><path d="M26 26l12 12M18 12v12M12 18h12"/></svg><span class="lb">확대/축소</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="nFit" role="menuitemradio" aria-checked="false"><svg class="ic" viewBox="0 0 44 44"><circle cx="22" cy="21" r="8"/><path d="M28 27l8 8M6 14V6h8M30 6h8v8M6 30v8h8"/><path d="M6 6l6 6M38 6l-6 6M6 38l6-6"/></svg><span class="lb">범위 확대/축소</span></button><button type="button" class="dr sw" id="nCollide" role="menuitemcheckbox" aria-checked="true"><span class="lb">벽 통과 막기</span><span class="bx"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></span></button><p class="dnote">한 손가락: 고른 방식대로 회전. 두 손가락: 끌면 이동, 벌리면 확대.</p></section></div></div>
+      <div id="drawer" hidden role="dialog" aria-labelledby="dTitle"><div class="dh" id="dTitle"></div><div class="db"><section class="ds" data-d="files" data-t="skp 파일 열기"><div class="frow"><input type="search" id="fSearch" placeholder="이름으로 찾기" autocomplete="off"><button type="button" id="fRefresh" aria-label="새 파일 찾기"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-1 5"/><path d="M20 5v6h-6"/></svg></button></div><div id="fList"></div><button type="button" class="dr" id="fOther"><span class="lb">다른 위치에서 선택 (드라이브 등)</span></button></section><section class="ds" data-d="home" data-t="홈"><div class="dfile"><b id="dFileName"></b><span id="dFileMeta" class="num"></span></div><a class="dr" id="dConv" href="convert.html" hidden style="text-decoration:none"><span class="lb">버전 변환 (2017로 낮추기)</span></a><div class="dsub">최근 연 모델</div><div id="dRecent"></div><div class="dsub">보안</div><button type="button" class="dr" id="hLock"><span class="lb">앱 잠금 비밀번호</span><span class="val" id="hLockV">사용 안 함</span></button></section><section class="ds" data-d="tools" data-t="툴"><button type="button" class="dr" id="tTape" role="menuitemradio" aria-checked="false"><svg class="ic" viewBox="0 0 44 44"><circle cx="25" cy="20" r="13"/><circle cx="25" cy="20" r="8"/><path d="M12 20v14H6M6 36h12"/></svg><span class="lb">줄자</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="tArea" role="menuitemradio" aria-checked="false"><svg class="ic" viewBox="0 0 44 44"><path d="M8 34V12l14-5 14 5v22z" stroke-dasharray="3 3"/><path d="M15 27l7-12 7 12z"/></svg><span class="lb">면적 (면을 탭)</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="tQty" role="menuitemradio" aria-checked="false"><svg class="ic" viewBox="0 0 44 44"><rect x="7" y="7" width="13" height="13"/><rect x="24" y="7" width="13" height="13"/><rect x="7" y="24" width="13" height="13"/><path d="M26 30.5h10M31 25.5v10"/></svg><span class="lb">물량 계산 (타일, 도배)</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="tSect" role="menuitemradio" aria-checked="false"><svg class="ic" viewBox="0 0 44 44"><path d="M22 5v34M5 22h34M17 10l5-5 5 5M17 34l5 5 5-5M10 17l-5 5 5 5M34 17l5 5-5 5"/></svg><span class="lb">단면 이동</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="tSel" role="menuitemradio" aria-checked="false"><svg class="ic" viewBox="0 0 44 44"><path d="M9 6l25 13-11 3 9 13-4 3-9-13-7 8z"/></svg><span class="lb">선택</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><div class="dsub dsubrow">측정 기록<button type="button" id="mExport">공유</button></div><div id="dMeasures"></div><div class="dsub">단위 기본 설정</div><button type="button" class="dr" id="uFmt"><span class="lb">형식</span><span class=val>십진수</span></button><button type="button" class="dr" id="uUnit"><span class="lb">단위</span><span class=val>밀리미터</span></button><button type="button" class="dr" id="uDec"><span class="lb">소수점 이하 자릿수</span><span class=val>0mm</span></button></section><section class="ds" data-d="scenes" data-t="장면"><div class="dsub" style="margin-top:14px">애니메이션</div><button type="button" class="dr sw" id="scLoop" role="menuitemcheckbox" aria-checked="true"><span class="lb">반복</span><span class="bx"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></span></button><div class="dplay"><button type="button" id="scPrev" aria-label="이전 장면"><svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30"/><path d="M24 22v20M42 22L28 32l14 10z"/></svg></button><button type="button" id="scPlay" aria-label="재생"><svg width="98" height="98" viewBox="0 0 98 98"><circle cx="49" cy="49" r="46" stroke-width="2.4"/><path id="scPlayIc" d="M38 30v38l30-19z" stroke-width="2.4"/></svg></button><button type="button" id="scNext" aria-label="다음 장면"><svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30"/><path d="M40 22v20M22 22l14 10-14 10z"/></svg></button></div><div id="dScenes"></div><div class="dsub">내 장면 (메모)</div><div id="dMyViews"></div></section><section class="ds" data-d="tags" data-t="태그"><div id="dTags"></div></section><section class="ds" data-d="camera" data-t="카메라"><div class="dsub" style="margin-top:14px">투영</div><button type="button" class="dr" id="cPersp" role="menuitemradio" aria-checked="false"><span class="lb">원근 투영</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="cOrtho" role="menuitemradio" aria-checked="false"><span class="lb">평행 투영 (도면처럼)</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><div class="dsub">표준 보기</div><button type="button" class="dr" id="vTop" role="menuitemradio" aria-checked="false"><span class="lb">평면 (맨 위, 탑뷰)</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="vBottom" role="menuitemradio" aria-checked="false"><span class="lb">맨 아래</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="vFront" role="menuitemradio" aria-checked="false"><span class="lb">앞</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="vBack" role="menuitemradio" aria-checked="false"><span class="lb">뒤</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="vLeft" role="menuitemradio" aria-checked="false"><span class="lb">왼쪽</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="vRight" role="menuitemradio" aria-checked="false"><span class="lb">오른쪽</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="vIso" role="menuitemradio" aria-checked="false"><span class="lb">이소메트릭</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><div class="dsub">평면 방향</div><button type="button" class="dr" id="pH" role="menuitemradio" aria-checked="true"><span class="lb">가로로 길게</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="pV" role="menuitemradio" aria-checked="false"><span class="lb">세로로 길게</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><div class="dsub">시야 각도 (원근 투영일 때)</div><div class="fov"><span class="bub num" id="fovBub">45°</span><input type="range" id="fovRange" min="10" max="120" value="45" aria-label="시야"></div></section><section class="ds" data-d="view" data-t="뷰"><button type="button" class="dr sw" id="wCut" role="menuitemcheckbox" aria-checked="true"><span class="lb">단면 컷</span><span class="bx"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></span></button><button type="button" class="dr sw" id="wAxes" role="menuitemcheckbox" aria-checked="true"><span class="lb">축</span><span class="bx"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></span></button><button type="button" class="dr sw" id="wDims" role="menuitemcheckbox" aria-checked="true"><span class="lb">치수</span><span class="bx"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></span></button><button type="button" class="dr sw" id="wEdges" role="menuitemcheckbox" aria-checked="true"><span class="lb">가장자리 (모서리선)</span><span class="bx"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></span></button><button type="button" class="dr sw" id="wXray" role="menuitemcheckbox" aria-checked="false"><span class="lb">엑스레이 (면 비침)</span><span class="bx"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></span></button><div class="dsub">스타일</div><button type="button" class="dr" id="sBasic" role="menuitemradio" aria-checked="true"><span class="lb">기본 (색과 재질)</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="sLine" role="menuitemradio" aria-checked="false"><span class="lb">선만 보기 (흰 면)</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="sMono" role="menuitemradio" aria-checked="false"><span class="lb">흑백</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button></section><section class="ds" data-d="nav" data-t="탐색 도구 모음"><button type="button" class="dr" id="nOrbit" role="menuitemradio" aria-checked="false"><svg class="ic" viewBox="0 0 44 44"><path d="M22 8v28"/><path d="M15 15a6 6 0 1 0-1 10l3 3"/><path d="M29 15a6 6 0 1 1 1 10l-3 3"/></svg><span class="lb">궤도 (누른 곳 중심)</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="nLook" role="menuitemradio" aria-checked="false"><svg class="ic" viewBox="0 0 44 44"><path d="M4 22s7-10 18-10 18 10 18 10-7 10-18 10S4 22 4 22z"/><circle cx="22" cy="22" r="5"/></svg><span class="lb">둘러보기 (제자리 회전)</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="nWalk" role="menuitemradio" aria-checked="false"><svg class="ic" viewBox="0 0 44 44"><circle cx="23" cy="8" r="3.5"/><path d="M22 14l-5 9 6 4-2 11M22 14l6 7 6 1M17 23l-6 3M23 27l7 11"/></svg><span class="lb">걷기 (눈높이 1.6m)</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="nPan" role="menuitemradio" aria-checked="false"><svg class="ic" viewBox="0 0 44 44"><path d="M14 24V11a2.5 2.5 0 0 1 5 0v10M19 21V8a2.5 2.5 0 0 1 5 0v13M24 21V9a2.5 2.5 0 0 1 5 0v13M29 22v-8a2.5 2.5 0 0 1 5 0v12c0 7-4 12-11 12-5 0-8-3-11-8l-4-7a2.4 2.4 0 0 1 4-2l2 3"/></svg><span class="lb">이동(상하/좌우)</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="nZoom" role="menuitemradio" aria-checked="false"><svg class="ic" viewBox="0 0 44 44"><circle cx="18" cy="18" r="11"/><path d="M26 26l12 12M18 12v12M12 18h12"/></svg><span class="lb">확대/축소</span><svg class="ck" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></button><button type="button" class="dr" id="nFit" role="menuitemradio" aria-checked="false"><svg class="ic" viewBox="0 0 44 44"><circle cx="22" cy="21" r="8"/><path d="M28 27l8 8M6 14V6h8M30 6h8v8M6 30v8h8"/><path d="M6 6l6 6M38 6l-6 6M6 38l6-6"/></svg><span class="lb">범위 확대/축소</span></button><button type="button" class="dr sw" id="nCollide" role="menuitemcheckbox" aria-checked="true"><span class="lb">벽 통과 막기</span><span class="bx"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></span></button><p class="dnote">한 손가락: 고른 방식대로 회전. 두 손가락: 끌면 이동, 벌리면 확대.</p></section></div></div>
       <div id="quick" role="toolbar" aria-label="빠른 보기">
         <button type="button" id="qTop" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 12h16M12 4v16"/></svg><span>평면</span></button>
         <button type="button" id="qOrtho" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 8h10v10H5zM9 4h10v10M5 8l4-4M15 8l4-4M15 18l4-4"/></svg><span>평행 투영</span></button>
@@ -2354,8 +2380,9 @@ function setCeiling(on){ S.ceiling=on; if(on) ceilPlane.constant=ceilHeight(); a
 })();
 
 
-const APP_VERSION='1.32';
+const APP_VERSION='1.33';
 const CHANGELOG=[
+ ['1.33',['툴에 물량 계산을 추가했습니다. 방 바닥을 탭하면 크기와 천장고를 자동으로 재고, 타일 박스 수와 도배 롤 수를 계산합니다.','크기를 직접 입력해도 계산할 수 있습니다. 결과는 공유 버튼으로 바로 보낼 수 있습니다.']],
  ['1.32',['단면 채우기 방식을 바꿨습니다. 바닥에 큰 삼각형이 생기던 문제를 고쳤고, 두께가 얇은 벽 단면만 채웁니다.','채우기 색을 다크그레이와 빨강 두 가지로 정리했습니다.']],
  ['1.31',['단면 채우기를 벽 하나씩 찾는 방식으로 다시 만들었습니다. 더 많은 벽 단면이 채워집니다.','채우기 기본 색을 진한 회색으로 바꿨습니다.','채우기 색을 고를 수 있는 색상 버튼을 넣었습니다.']],
  ['1.30',['천장 채우기를 다시 만들었습니다. 이제 잘린 벽 단면만 정확히 채웁니다. 가구나 바닥은 채우지 않습니다.']],
@@ -2402,8 +2429,8 @@ S.capColor = localStorage.getItem('skpviewer:capcolor'); if(!CAP_COLORS.includes
 const _capMat=new THREE.MeshBasicMaterial({color:new THREE.Color(S.capColor),side:THREE.DoubleSide});
 let capMesh=null, capKey=null, capCutY=null;
 function clearCaps(){ if(capMesh){ scene.remove(capMesh); if(capMesh.geometry) capMesh.geometry.dispose(); capMesh=null; } capKey=null; capCutY=null; }
-function _sectionTris(segs){
-  if(!segs.length) return [];
+function _sectionGraph(segs){
+  if(!segs.length) return null;
   const Q=1000, nodes=[], nmap=new Map();
   const nid=(x,z)=>{ const k=Math.round(x*Q)+'_'+Math.round(z*Q); let i=nmap.get(k); if(i===undefined){ i=nodes.length; nodes.push([x,z]); nmap.set(k,i);} return i; };
   const edges=[], ek=new Set();
@@ -2457,6 +2484,10 @@ function _sectionTris(segs){
     const tx=(p[0]+q[0])/2-dz/l*off, tz=(p[1]+q[1])/2+dx/l*off;
     let best=null; for(const o of outer){ if(best&&o.A>=best.A) continue; if(inside(o,tx,tz)) best=o; }
     if(best) best.holes.push(f); }
+  return {nodes,outer,inside};
+}
+function _sectionTris(segs){
+  const G=_sectionGraph(segs); if(!G) return []; const nodes=G.nodes, outer=G.outer;
   /* 두께가 얇은 면(벽)만 채움 */
   const out=[];
   for(const f of outer){
@@ -2523,6 +2554,138 @@ function showCaps(){ clearTimeout(_capTimer); if(S.ceiling&&S.capFill){ if(capKe
   window.__ceilBar=on=>{ bar.hidden=!on; };
 })();
 { const _sc=setCeiling; setCeiling=function(on){ _sc(on); if(window.__ceilBar) window.__ceilBar(on); }; }
+
+
+/* ===== 물량 계산 (타일, 도배) ===== */
+function _cutSegs(planeY){
+  const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(), segs=[]; let budget=3000000;
+  const addTri=(A,B,C)=>{ const da=A.y-planeY,db=B.y-planeY,dc=C.y-planeY,pts=[];
+    const E=(P,Q2,dp,dq)=>{ if((dp>1e-6)!==(dq>1e-6)&&Math.abs(dp-dq)>1e-12){ const t=dp/(dp-dq); pts.push(P.x+(Q2.x-P.x)*t,P.z+(Q2.z-P.z)*t); } };
+    E(A,B,da,db); E(B,C,db,dc); E(C,A,dc,da); if(pts.length===4) segs.push(pts); };
+  for(const o of S.meshes){
+    const g=o.geometry, pos=g&&g.attributes&&g.attributes.position; if(!pos) continue;
+    const mats=Array.isArray(o.material)?o.material:[o.material];
+    if(mats.some(m=>m&&m.transparent&&m.opacity<0.95)) continue;
+    const idx=g.index, triN=(idx?idx.count:pos.count)/3; o.updateWorldMatrix(true,false);
+    const gv=(vi,out,MM)=>out.fromBufferAttribute(pos,vi).applyMatrix4(MM);
+    const runMat=(MM)=>{ for(let t=0;t<triN;t++){ if(--budget<0) return; const i=t*3; gv(idx?idx.getX(i):i,a,MM); gv(idx?idx.getX(i+1):i+1,b,MM); gv(idx?idx.getX(i+2):i+2,c,MM); addTri(a,b,c);} };
+    if(o.isInstancedMesh){ const im=new THREE.Matrix4(), MM=new THREE.Matrix4(); for(let k=0;k<o.count;k++){ o.getMatrixAt(k,im); MM.multiplyMatrices(o.matrixWorld,im); runMat(MM); if(budget<0)break; } }
+    else runMat(o.matrixWorld);
+    if(budget<0) break;
+  }
+  return segs;
+}
+const QDEF={wW:600,wH:1200,wB:2,fW:600,fH:1200,fB:2,loss:5,paper:'silk',margin:100,ceil:true,tab:'tile'};
+const QS=Object.assign({},QDEF); try{ Object.assign(QS,JSON.parse(localStorage.getItem('skpviewer:qty')||'{}')); }catch(e){}
+const Q={room:null,edited:false,mesh:null,text:''};
+const qSave=()=>{ try{ localStorage.setItem('skpviewer:qty',JSON.stringify(QS)); }catch(e){} };
+function qClearMesh(){ if(Q.mesh){ scene.remove(Q.mesh); Q.mesh.geometry.dispose(); Q.mesh=null; markDirty(); } }
+function roomAt(cx,cy){
+  const r=canvas.getBoundingClientRect();
+  ray.setFromCamera(new THREE.Vector2((cx-r.left)/r.width*2-1,-((cy-r.top)/r.height)*2+1),camera);
+  const hits=ray.intersectObjects(S.meshes,false).filter(h=>isShown(h.object)&&!isClipped(h.point));
+  if(!hits.length) return {err:'방 바닥을 탭하세요.'};
+  const h=hits[0]; const n=new THREE.Vector3(0,1,0);
+  if(h.face){ n.copy(h.face.normal); const M=new THREE.Matrix4().copy(h.object.matrixWorld); if(h.object.isInstancedMesh&&h.instanceId!=null){ const im=new THREE.Matrix4(); h.object.getMatrixAt(h.instanceId,im); M.multiply(im); } n.applyMatrix3(new THREE.Matrix3().getNormalMatrix(M)).normalize(); }
+  if(Math.abs(n.y)<0.7) return {err:'벽이 아니라 방 바닥을 탭하세요.'};
+  const fy=h.point.y;
+  const up=new THREE.Raycaster(new THREE.Vector3(h.point.x,fy+0.05,h.point.z),new THREE.Vector3(0,1,0),0,6);
+  const uh=up.intersectObjects(S.meshes,false).filter(x=>isShown(x.object)&&x.distance>1.5);
+  const ceilY=uh.length?uh[0].point.y:fy+2.31, H=Math.round((ceilY-fy)*1000);
+  const G=_sectionGraph(_cutSegs(Math.min(ceilY-0.06,fy+2.6)));
+  if(!G) return {err:'벽을 찾을 수 없습니다. 크기를 직접 입력하세요.',H};
+  let best=null;
+  for(const f of G.outer){ let ar=f.A; for(const hh of f.holes) ar+=hh.A; if(ar<0.3) continue; if(best&&f.A>=best.f.A) continue; if(G.inside(f,h.point.x,h.point.z)) best={f,ar}; }
+  if(!best||best.ar>150) return {err:'방 경계를 찾을 수 없습니다. 크기를 직접 입력하세요.',H};
+  const simp=c=>{ const p=c.map(i=>G.nodes[i]); let ch=true; while(ch&&p.length>3){ ch=false; for(let i=0;i<p.length;i++){ const a=p[(i-1+p.length)%p.length],b=p[i],d=p[(i+1)%p.length]; const ux=b[0]-a[0],uz=b[1]-a[1],vx=d[0]-b[0],vz=d[1]-b[1],lu=Math.hypot(ux,uz),lv=Math.hypot(vx,vz); if(lu<0.005||lv<0.005||Math.abs(ux*vz-uz*vx)/(lu*lv)<0.02){ p.splice(i,1); ch=true; break; } } } return p; };
+  const loops=[simp(best.f.c),...best.f.holes.map(hh=>simp(hh.c))];
+  const walls=[]; loops.forEach(p=>{ for(let i=0;i<p.length;i++){ const a=p[i],b=p[(i+1)%p.length]; walls.push(Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])*1000)); } });
+  const o=loops[0]; let rect=null;
+  if(o.length===4&&loops.length===1){ const e=walls.slice(0,4); const sq=[0,1,2,3].every(i=>{ const a=o[i],b=o[(i+1)%4],d=o[(i+2)%4]; const ux=b[0]-a[0],uz=b[1]-a[1],vx=d[0]-b[0],vz=d[1]-b[1]; return Math.abs(ux*vx+uz*vz)/(Math.hypot(ux,uz)*Math.hypot(vx,vz))<0.05; }); if(sq) rect={L:Math.round((e[0]+e[2])/2),W:Math.round((e[1]+e[3])/2)}; }
+  const per=walls.reduce((s,x)=>s+x,0);
+  // 방 표시
+  qClearMesh();
+  try{ const cont=o.map(p=>new THREE.Vector2(p[0],p[1])), holes=loops.slice(1).map(p=>p.map(q=>new THREE.Vector2(q[0],q[1])));
+    const faces=THREE.ShapeUtils.triangulateShape(cont,holes), all=cont.concat(...holes), arr=[];
+    for(const t of faces) for(const vi of t){ const v=all[vi]; arr.push(v.x,fy+0.004,v.y); }
+    const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));
+    Q.mesh=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0x1d6fe0,transparent:true,opacity:0.28,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-8}));
+    Q.mesh.raycast=()=>{}; Q.mesh.renderOrder=3; scene.add(Q.mesh); markDirty(); }catch(e){}
+  return {walls,per,area:best.ar*1e6,rect,H};
+}
+(function(){
+  const p=document.createElement('div'); p.id='qtyPanel'; p.hidden=true;
+  const num=(id,lb)=>`<label>${lb}<input type="number" inputmode="numeric" id="${id}"></label>`;
+  p.innerHTML=`<div class="qh"><b>물량 계산</b><span class="qhb"><button type="button" id="qShare">공유</button><button type="button" id="qClose" aria-label="닫기">✕</button></span></div>
+<div class="qsrc" id="qSrc">방 바닥을 탭하면 크기가 자동으로 입력됩니다. 직접 입력해도 됩니다.</div>
+<div class="qrow">${num('qL','가로 (mm)')}${num('qW','세로 (mm)')}${num('qH','천장고 (mm)')}</div>
+<div class="qtabs"><button type="button" data-q="tile">타일</button><button type="button" data-q="paper">도배</button></div>
+<div class="qres" id="qRes"></div>
+<button type="button" id="qSetBtn" aria-expanded="false"><span id="qSetSum"></span><span class="qch">바꾸기</span></button>
+<div id="qSet" hidden><div id="qTile"><div class="qsub">벽 타일 (mm)</div><div class="qrow">${num('tWw','가로')}${num('tWh','세로')}${num('tWb','박스당 장수')}</div>
+<div class="qsub">바닥 타일 (mm)</div><div class="qrow">${num('tFw','가로')}${num('tFh','세로')}${num('tFb','박스당 장수')}</div>
+<div class="qrow">${num('tLoss','여유 (%)')}<label></label><label></label></div></div>
+<div id="qPaper" hidden><div class="qseg"><button type="button" data-p="silk">실크 (106cm, 15.6m)</button><button type="button" data-p="hab">합지 (93cm, 17.75m)</button></div>
+<div class="qrow">${num('pMargin','재단 여유 (mm)')}<label class="qck"><input type="checkbox" id="pCeil">천장 포함</label></div></div></div>`;
+  stage.appendChild(p);
+  const bind={tWw:'wW',tWh:'wH',tWb:'wB',tFw:'fW',tFh:'fH',tFb:'fB',tLoss:'loss',pMargin:'margin'};
+  for(const id in bind){ const el=$('#'+id); el.value=QS[bind[id]]; el.addEventListener('input',()=>{ QS[bind[id]]=+el.value||0; qSave(); qCalc(); }); }
+  $('#qH').value=2310;
+  ['qL','qW'].forEach(id=>$('#'+id).addEventListener('input',()=>{ Q.edited=true; qCalc(); }));
+  $('#qH').addEventListener('input',qCalc);
+  $('#pCeil').checked=!!QS.ceil; $('#pCeil').onchange=()=>{ QS.ceil=$('#pCeil').checked; qSave(); qCalc(); };
+  p.querySelectorAll('.qtabs button').forEach(b=>b.onclick=()=>{ QS.tab=b.dataset.q; qSave(); qSync(); qCalc(); });
+  p.querySelectorAll('.qseg button').forEach(b=>b.onclick=()=>{ QS.paper=b.dataset.p; qSave(); qSync(); qCalc(); });
+  $('#qClose').onclick=()=>setTool('orbit');
+  $('#qSetBtn').onclick=()=>{ const o=$('#qSet').hidden; $('#qSet').hidden=!o; $('#qSetBtn').setAttribute('aria-expanded',String(o)); $('#qSetBtn .qch').textContent=o?'접기':'바꾸기'; };
+  $('#qShare').onclick=()=>{ if(!Q.text){ toast('계산 결과가 없습니다. 방을 탭하거나 크기를 입력하세요.',2000); return; } shareTextOut(Q.text,'물량 계산'); };
+  qSync(); qCalc();
+})();
+function qSum(){ const e=$('#qSetSum'); if(!e) return; e.textContent=QS.tab==='tile'?`벽 ${QS.wW}×${QS.wH} (${QS.wB}장), 바닥 ${QS.fW}×${QS.fH} (${QS.fB}장), 여유 ${QS.loss}%`:`${QS.paper==='hab'?'합지':'실크'}, 재단 여유 ${QS.margin}mm, 천장 ${QS.ceil?'포함':'제외'}`; }
+function qSync(){ qSum(); document.querySelectorAll('#qtyPanel .qtabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.q===QS.tab))); document.querySelectorAll('#qtyPanel .qseg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.p===QS.paper))); $('#qTile').hidden=QS.tab!=='tile'; $('#qPaper').hidden=QS.tab!=='paper'; }
+function qCalc(){
+  const H=+$('#qH').value||0, L=+$('#qL').value, W=+$('#qW').value, el=$('#qRes');
+  let R=null; if(Q.room&&!Q.edited) R=Q.room; else if(L>0&&W>0) R={walls:[L,W,L,W],area:L*W,per:2*(L+W),rect:{L,W}};
+  if(!R||!(H>0)){ el.innerHTML='<div class="em">방 바닥을 탭하거나 가로, 세로를 입력하세요.</div>'; Q.text=''; return; }
+  const up=x=>Math.ceil(x-1e-6), f=n=>Math.round(n).toLocaleString('ko-KR'), m2=a=>(a/1e6).toFixed(2);
+  const ln=(t,v,s)=>`<div class="ln"><span>${t}${s?`<small>${s}</small>`:''}</span><b>${v}</b></div>`;
+  const head=(R.rect?`가로 ${f(R.rect.L)}mm, 세로 ${f(R.rect.W)}mm`:`바닥 ${m2(R.area)}㎡, 둘레 ${f(R.per)}mm`)+`, 천장고 ${f(H)}mm`;
+  const txt=[`[${($('#fileName').textContent||'').trim()||'현장'}] 물량 계산`,head]; let html='';
+  if(QS.tab==='tile'){
+    if(!(QS.wW>0&&QS.wH>0&&QS.wB>0&&QS.fW>0&&QS.fH>0&&QS.fB>0)){ el.innerHTML='<div class="em">타일 크기와 박스당 장수를 입력하세요.</div>'; Q.text=''; return; }
+    const loss=1+(+QS.loss||0)/100;
+    let wp=0; for(const w of R.walls) wp+=up(w/QS.wW)*up(H/QS.wH); wp=up(wp*loss);
+    let fp; if(R.rect){ fp=Math.min(up(R.rect.L/QS.fW)*up(R.rect.W/QS.fH),up(R.rect.L/QS.fH)*up(R.rect.W/QS.fW)); } else fp=up(R.area/(QS.fW*QS.fH)*1.1); fp=up(fp*loss);
+    const wb=up(wp/QS.wB), fb=up(fp/QS.fB);
+    html=ln('벽 타일',`${wb}박스 (${wp}장)`,`${QS.wW}×${QS.wH}, 박스당 ${QS.wB}장, 벽 면적 ${m2(R.per*H)}㎡`)+ln('바닥 타일',`${fb}박스 (${fp}장)`,`${QS.fW}×${QS.fH}, 박스당 ${QS.fB}장, 바닥 면적 ${m2(R.area)}㎡`)+`<div class="em">여유 ${QS.loss}% 포함. 문과 창 면적은 빼지 않았습니다.</div>`;
+    txt.push(`벽 타일 ${QS.wW}×${QS.wH} (박스당 ${QS.wB}장): ${wb}박스, ${wp}장`,`바닥 타일 ${QS.fW}×${QS.fH} (박스당 ${QS.fB}장): ${fb}박스, ${fp}장`,`여유 ${QS.loss}% 포함`);
+  } else {
+    const P=QS.paper==='hab'?{w:930,len:17750,n:'합지'}:{w:1060,len:15600,n:'실크'}, mg=+QS.margin||0, pr=Math.floor(P.len/(H+mg));
+    if(pr<1){ el.innerHTML='<div class="em">천장고가 롤 길이보다 깁니다. 천장고를 확인하세요.</div>'; Q.text=''; return; }
+    const ws=up(R.per/P.w), wr=up(ws/pr); let cr=0,cs=0;
+    if(QS.ceil){ if(R.rect){ const lo=Math.max(R.rect.L,R.rect.W), sh=Math.min(R.rect.L,R.rect.W); cs=up(sh/P.w); const cpr=Math.floor(P.len/(lo+mg)); cr=cpr>0?up(cs/cpr):up(cs*(lo+mg)/P.len); } else cr=up(R.area*1.15/(P.w*P.len)); }
+    html=ln('벽',`${wr}롤 (${ws}폭)`,`${P.n} 1롤에 ${pr}폭 (천장고 ${f(H)} + 여유 ${f(mg)})`)+(QS.ceil?ln('천장',`${cr}롤`+(cs?` (${cs}폭)`:''),R.rect?'긴 방향으로 붙이는 기준':'바닥 면적 기준'):'')+ln('합계',`${wr+cr}롤`,'')+'<div class="em">문과 창 면적은 빼지 않았습니다.</div>';
+    txt.push(`도배 ${P.n}: 벽 ${wr}롤 (${ws}폭, 1롤에 ${pr}폭)`+(QS.ceil?`, 천장 ${cr}롤`:'')+`, 합계 ${wr+cr}롤`);
+  }
+  el.innerHTML=html; Q.text=txt.join('\n'); qSum();
+}
+function qOpen(on){ const p=$('#qtyPanel'); if(!p) return; p.hidden=!on; if(!on) qClearMesh(); }
+function qTap(x,y){
+  const r=roomAt(x,y);
+  if(r.H) $('#qH').value=r.H;
+  if(r.err){ toast(r.err,2200); return; }
+  Q.room=r; Q.edited=false;
+  $('#qL').value=r.rect?r.rect.L:''; $('#qW').value=r.rect?r.rect.W:'';
+  $('#qL').placeholder=$('#qW').placeholder=r.rect?'':'자동';
+  const f=n=>Math.round(n).toLocaleString('ko-KR');
+  $('#qSrc').textContent=`탭한 방: 바닥 ${(r.area/1e6).toFixed(2)}㎡ (${pyeong(r.area/1e6).toFixed(2)}평), 둘레 ${f(r.per)}mm, 천장고 ${f(r.H)}mm`+(r.rect?'':'. 모양이 네모가 아니라서 벽 길이 그대로 계산합니다.');
+  qCalc();
+}
+{ const _st=setTool; setTool=function(t){ _st(t); if(t==='qty'){ hint('방 바닥을 탭하세요. 크기가 자동으로 입력됩니다.'); qOpen(true); if(!S.ceiling){ Q.autoCeil=true; setCeiling(true); } } else { qOpen(false); if(Q.autoCeil){ Q.autoCeil=false; if(S.ceiling) setCeiling(false); } } }; }
+{ const _ot=onTap; onTap=function(x,y){ if(S.tool==='qty'){ qTap(x,y); return; } _ot(x,y); }; }
+{ const _sd=syncDrawer; syncDrawer=function(){ _sd(); chk('#tQty',S.tool==='qty'); }; }
+{ const _sm=setModel; setModel=function(){ qClearMesh(); Q.room=null; return _sm.apply(this,arguments); }; }
+$('#tQty').onclick=()=>{ setTool('qty'); openDrawer(null); };
 
 // Files handed to the app from another app (카톡, 내 파일 › 다른 앱으로 열기)
 async function openIncoming(){
