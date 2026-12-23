@@ -108,7 +108,7 @@ body.marking #quickCam{display:none}
 .frow #fSearch{flex:1;margin:12px 0 6px}
 #fRefresh{flex:none;width:44px;height:40px;margin-top:6px;border:1px solid #dcdbe1;border-radius:10px;background:#fff;display:grid;place-items:center;color:#3a3940}
 #fRefresh svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#fRefresh.spin svg{animation:spin .8s linear infinite}
+#fRefresh.busy svg{animation:spin .8s linear infinite}
 
 #whatsnew{position:absolute;inset:0;z-index:32;background:var(--canvas);display:flex;flex-direction:column}
 #whatsnew .wh{flex:none;height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 18px;border-bottom:1px solid var(--line)}
@@ -1604,10 +1604,10 @@ $('#fOther').onclick=()=>{ openDrawer(null); $('#openBtn').click(); };
 window.onAppResume=()=>{ if(curD==='files'){ renderSkp(); rescanSkp(); } };
 (function(){ const btn=$('#fRefresh'); if(!btn) return;
   btn.onclick=()=>{ if(!window.AndroidBridge||!window.AndroidBridge.canScan||!window.AndroidBridge.canScan()){ renderSkp(); return; }
-    btn.classList.add('spin'); skpScanning=false; skpAll=null; rescanSkp();
-    const done=window.onSkpList; window.onSkpList=json=>{ done(json); btn.classList.remove('spin'); window.onSkpList=done;
+    btn.classList.add('busy'); skpScanning=false; skpAll=null; rescanSkp();
+    const done=window.onSkpList; window.onSkpList=json=>{ done(json); btn.classList.remove('busy'); window.onSkpList=done;
       try{ const n=JSON.parse(json).length; toast(n+'개의 파일을 찾았습니다.',2000); }catch(e){} };
-    setTimeout(()=>btn.classList.remove('spin'),8000);
+    setTimeout(()=>btn.classList.remove('busy'),8000);
   };
 })();
 $('#rOpen').onclick=()=>{
@@ -2380,8 +2380,9 @@ function setCeiling(on){ S.ceiling=on; if(on) ceilPlane.constant=ceilHeight(); a
 })();
 
 
-const APP_VERSION='1.34';
+const APP_VERSION='1.35';
 const CHANGELOG=[
+ ['1.35',['열기의 새로고침 버튼을 누르면 버튼 전체가 돌던 문제를 고쳤습니다. 이제 아이콘만 돕니다.']],
  ['1.34',['더보기에 앱 링크 공유를 추가했습니다. 갤럭시용 설치 링크와 아이폰, 컴퓨터용 링크를 한 번에 보낼 수 있습니다.']],
  ['1.33',['툴에 물량 계산을 추가했습니다. 방 바닥을 탭하면 크기와 천장고를 자동으로 재고, 타일 박스 수와 도배 롤 수를 계산합니다.','크기를 직접 입력해도 계산할 수 있습니다. 결과는 공유 버튼으로 바로 보낼 수 있습니다.']],
  ['1.32',['단면 채우기 방식을 바꿨습니다. 바닥에 큰 삼각형이 생기던 문제를 고쳤고, 두께가 얇은 벽 단면만 채웁니다.','채우기 색을 다크그레이와 빨강 두 가지로 정리했습니다.']],
